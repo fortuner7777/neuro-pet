@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>NEURO-PET v7 — 100단계 진화 · 10배 딥 브레인</title>
+<title>NEURO-PET v8 — HYPER 듀얼링 DQN · 16배속</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
@@ -20,7 +20,7 @@
     <div class="brand">
       <span class="dot"></span>
       <h1>NEURO-PET</h1>
-      <span class="tag">10× DEEP DQN v7</span>
+      <span class="tag">HYPER DQN v8</span>
     </div>
     <div class="status-pills">
       <div class="evo-box">
@@ -137,6 +137,7 @@
           <button class="btn sm active" data-speed="1">1x</button>
           <button class="btn sm" data-speed="3">3x</button>
           <button class="btn sm" data-speed="8">8x</button>
+          <button class="btn sm" data-speed="16">16x</button>
         </div>
 
         <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> 시야선</label>
@@ -166,17 +167,17 @@
           </div>
           <div class="eps-row">
             <div class="eps-top">
-              <span>호기심 (탐험률 ε): <b id="mEps">85%</b></span>
+              <span>호기심 (탐험률 ε): <b id="mEps">80%</b></span>
               <label class="auto-eps"><input type="checkbox" id="chkAutoEps" checked /> 자동 감소</label>
             </div>
-            <input type="range" id="rngEps" min="0" max="100" value="85" disabled />
+            <input type="range" id="rngEps" min="0" max="100" value="80" disabled />
           </div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <span>10× 딥 브레인 (39,414 파라미터)</span>
-            <span class="dim tiny">40→160→144→64→6</span>
+            <span>HYPER 듀얼링 뇌 (40,119 파라미터)</span>
+            <span class="dim tiny">44→160→144→64→V+6A</span>
           </div>
           <canvas id="netCanvas" width="340" height="215"></canvas>
           <div class="q-bars" id="qBars"></div>

@@ -306,7 +306,7 @@
     const blob = new Blob([JSON.stringify(Sim.exportData())], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `neuro-pet-v7-lv${Sim.state.evoLevel}.json`;
+    a.href = url; a.download = `neuro-pet-v8-lv${Sim.state.evoLevel}.json`;
     a.click(); URL.revokeObjectURL(url);
     toast(`💾 Lv.${Sim.state.evoLevel} 뇌 & 성장 기록을 백업했어요!`);
   };
@@ -397,13 +397,14 @@
     netCtx.fillRect(0, 0, W, H);
 
     const net = Sim.agent.net;
-    const sizes = net.sizes; // [40, 160, 144, 64, 6]
+    const sizes = net.sizes; // [44, 160, 144, 64, 7(V+6A)]
+    const displaySizes = sizes.map((n, l) => l === sizes.length - 1 ? net.numActions : n);
     const padX = 34, padY = 10;
-    const layerX = sizes.map((_, l) => padX + (l / (sizes.length - 1)) * (W - padX * 2));
+    const layerX = displaySizes.map((_, l) => padX + (l / (displaySizes.length - 1)) * (W - padX * 2));
 
-    // Sample up to 24 representative neurons per huge hidden layer so 39k-param net renders in <0.4ms
-    const sampledIdx = sizes.map((n, l) => {
-      const cap = (l === 0) ? 40 : (l === sizes.length - 1 ? n : 24);
+    // Sample up to 24 representative neurons per huge hidden layer so 40k-param net renders in <0.4ms
+    const sampledIdx = displaySizes.map((n, l) => {
+      const cap = (l === 0) ? 44 : (l === displaySizes.length - 1 ? n : 24);
       const count = Math.min(n, cap);
       const arr = [];
       for (let i = 0; i < count; i++) arr.push(Math.floor((i * n) / count));
@@ -431,8 +432,9 @@
       const srcPos = pos[l], dstPos = pos[l + 1];
       const srcAct = net.lastActs[l];
       const thresh = l === 0 ? 0.22 : 0.16;
+      const isDuelingLast = net.dueling && l === net.layers.length - 1;
       for (let oi = 0; oi < dIdxs.length; oi++) {
-        const o = dIdxs[oi], row = o * L.inN;
+        const o = isDuelingLast ? dIdxs[oi] + 1 : dIdxs[oi], row = o * L.inN;
         for (let ii = 0; ii < sIdxs.length; ii++) {
           const i = sIdxs[ii];
           const w = L.w[row + i], aw = Math.abs(w);

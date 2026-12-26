@@ -175,9 +175,9 @@ const MISSION_POOL = [
   { type: 'floor',   label: n => `로그라이크 ${n}층 돌파하기`,    targets: [1, 2, 3],    reward: [14, 22, 32] },
 ];
 
-const SAVE_KEY = 'rlCreatureBrain_v7';
-const LEGACY_SAVE_KEYS = ['rlCreatureBrain_v6', 'rlCreatureBrain_v5', 'rlCreatureBrain_v2'];
-const BASE_OBS = 20;
+const SAVE_KEY = 'rlCreatureBrain_v8';
+const LEGACY_SAVE_KEYS = ['rlCreatureBrain_v7', 'rlCreatureBrain_v6', 'rlCreatureBrain_v5', 'rlCreatureBrain_v2'];
+const BASE_OBS = 22;
 
 const Sim = (() => {
   const WORLD_W = 1000, WORLD_H = 650;
@@ -638,9 +638,9 @@ const Sim = (() => {
     const baseNet = seedFromMain ? agent.net : null;
     for (let i = 0; i < 12; i++) {
       const pos = findFreePos(60, 0);
-      const mlp = (baseNet && i === 0) ? (() => { const m = new MLP(agent.sizes); m.copyFrom(baseNet, 1); return m; })()
+      const mlp = (baseNet && i === 0) ? (() => { const m = new MLP(agent.sizes, agent.dueling); m.copyFrom(baseNet, 1); return m; })()
                 : (baseNet && i < 8) ? baseNet.cloneMutated(0.14, 0.20)
-                : new MLP(agent.sizes);
+                : new MLP(agent.sizes, agent.dueling);
       const cr = makeCreature(pos.x, pos.y, mlp, EVO_COLORS[i % EVO_COLORS.length]);
       cr.lastState.set(senseFor(cr, false));
       state.evoPop.push(cr);
@@ -652,7 +652,7 @@ const Sim = (() => {
     state.evoPop.sort((a, b) => b.fitness - a.fitness);
     const champ = state.evoPop[0];
     if (champ && champ.fitness > state.evoBestFitness) state.evoBestFitness = Math.round(champ.fitness);
-    if (champ) { state.evoChampionMLP = new MLP(agent.sizes); state.evoChampionMLP.copyFrom(champ.mlp, 1.0); }
+    if (champ) { state.evoChampionMLP = new MLP(agent.sizes, agent.dueling); state.evoChampionMLP.copyFrom(champ.mlp, 1.0); }
     const elites = state.evoPop.slice(0, 3);
     state.evoGen++; state.evoGenTicks = 0;
     applyEvoCurriculum(state.evoGen);
@@ -661,9 +661,9 @@ const Sim = (() => {
     for (let i = 0; i < 12; i++) {
       const pos = findFreePos(60, 0);
       let mlp;
-      if (i < 2) { mlp = new MLP(agent.sizes); mlp.copyFrom(elites[i].mlp, 1.0); }
+      if (i < 2) { mlp = new MLP(agent.sizes, agent.dueling); mlp.copyFrom(elites[i].mlp, 1.0); }
       else if (i < 10) mlp = elites[i % elites.length].mlp.cloneMutated(0.12, i < 6 ? 0.12 : 0.24);
-      else mlp = new MLP(agent.sizes);
+      else mlp = new MLP(agent.sizes, agent.dueling);
       const cr = makeCreature(pos.x, pos.y, mlp, EVO_COLORS[i % EVO_COLORS.length]);
       cr.isChampion = i === 0;
       cr.lastState.set(senseFor(cr, false));
@@ -868,7 +868,36 @@ const Sim = (() => {
       cur[19] = clamp(localFwd, -1, 1) * velProx;
     }
 
-    // 2-Frame Temporal Memory Stack: [obs(t), obs(t-2)]
+    // 20: Open-space corridor bias (left rays 0..2 vs right rays 4..6 danger difference)
+    const leftDanger = (cur[7] + cur[8] + cur[9]) / 3;
+    const rightDanger = (cur[11] + cur[12] + cur[13]) / 3;
+    cur[20] = clamp(rightDanger - leftDanger, -1, 1); // + = left is more open, - = right is more open
+
+    // 21: Predictive forward collision warning (projects creature + moving drones 18 ticks / 0.3s ahead)
+    let ttcWarn = 0;
+    const fdx = Math.cos(c.angle), fdy = Math.sin(c.angle);
+    const spd = Math.max(2.2, Math.hypot(c.vx, c.vy));
+    for (let step = 6; step <= 24; step += 6) {
+      const px = c.x + fdx * spd * step;
+      const py = c.y + fdy * spd * step;
+      let hit = (px < 18 || px > WORLD_W - 18 || py < 18 || py > WORLD_H - 18);
+      if (!hit) {
+        for (const w of state.walls) {
+          if (px > w.x - 14 && px < w.x + w.w + 14 && py > w.y - 14 && py < w.y + w.h + 14) { hit = true; break; }
+        }
+      }
+      if (!hit) {
+        for (const h of state.hazards) {
+          const hx = h.moving ? h.x + h.vx * step : h.x;
+          const hy = h.moving ? h.y + h.vy * step : h.y;
+          if (Math.hypot(px - hx, py - hy) < h.r + 16) { hit = true; break; }
+        }
+      }
+      if (hit) { ttcWarn = 1 - (step - 6) / 24; break; }
+    }
+    cur[21] = ttcWarn;
+
+    // 2-Frame Temporal Memory Stack: [obs(t), obs(t-2)] (44 dims)
     if (!c.obsInit) {
       for (let k = 0; k < 3; k++) c.obsRing[k].set(cur);
       c.obsInit = true;
@@ -1340,7 +1369,7 @@ const Sim = (() => {
       const limit = allowedActions();
       const nextState = senseFor(c, true);
       agent.remember(c.lastState, c.lastAction, state.accumReward, nextState, state.surv.over);
-      const trainDiv = state.speed >= 8 ? 4 : 2;
+      const trainDiv = state.speed >= 16 ? 8 : (state.speed >= 8 ? 4 : 2);
       if (agent.totalSteps % trainDiv === 0) {
         agent.train(false, limit);
         progressMissions('train', 1);
