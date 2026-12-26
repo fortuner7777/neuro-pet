@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>NEURO-PET v7 — 100단계 진화 · 10배 딥 브레인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<noscript>
+  <div style="background:#ff4d6d;color:#fff;padding:14px;text-align:center;font-weight:700;font-size:14px;">
+    ⚠️ 현재 앱의 파일 미리보기가 자바스크립트를 차단하고 있습니다. 파일을 기기에 저장한 뒤 Chrome 또는 Safari 브라우저로 열어주세요!
+  </div>
+</noscript>
+<div class="app">
+  <!-- ===== TOP HEADER ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>NEURO-PET</h1>
+      <span class="tag">10× DEEP DQN v7</span>
+    </div>
+    <div class="status-pills">
+      <div class="evo-box">
+        <div class="evo-pill" id="evoBadge">Lv.1 원시 세포</div>
+        <div class="evo-prog" title="데이터를 먹을수록 100단계까지 진화합니다">
+          <div class="evo-prog-bar"><span id="evoProgFill"></span></div>
+          <span class="evo-prog-txt" id="evoProgTxt">0/3</span>
+        </div>
+      </div>
+      <div class="np-pill" id="npBadge" title="데이터를 먹어 얻는 신경 포인트">✦ <b id="mNp">0</b> NP</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn sm" id="btnTogglePanel" title="오른쪽 패널 숨기기/보기 (Tab)">🧠 패널 숨기기</button>
+      <button class="btn sm" id="btnFullscreen" title="전체화면 전환 (F)">⛶ 전체화면</button>
+      <button class="btn sm" id="btnMute" title="효과음 켜기/끄기">🔊 소리</button>
+      <button class="btn sm" id="btnExport" title="신경망 가중치 JSON 내보내기">💾 뇌 백업</button>
+      <label class="btn sm file-btn" title="신경망 가중치 JSON 불러오기">📂 불러오기<input type="file" id="fileImport" accept=".json" hidden /></label>
+      <button class="btn sm danger" id="btnReset" title="신경망 초기화">↺ 초기화</button>
+    </div>
+  </header>
+
+  <!-- ===== MAIN WORKSPACE ===== -->
+  <main class="workspace" id="workspace">
+    <!-- LEFT: ARENA + CONTROLS -->
+    <section class="arena-col">
+      <div class="stage-bar" id="stageBar"></div>
+
+      <div class="arena-wrap">
+        <canvas id="arena" width="1000" height="650"></canvas>
+
+        <!-- Challenge HUD -->
+        <div class="arena-hud hidden" id="challengeHud">
+          <div class="ch-item">⏱ <b id="chTime">30.0s</b></div>
+          <div class="ch-item">◆ 먹이 <b id="chEats">0/9</b></div>
+          <div class="ch-item">⚠ 충돌 <b id="chHits">0/3</b></div>
+        </div>
+
+        <!-- Roguelike Dungeon HUD -->
+        <div class="arena-hud hidden" id="roguelikeHud">
+          <div class="ch-item">⚔ <b id="rgFloor">1F</b></div>
+          <div class="ch-item" id="rgHearts">❤❤❤❤</div>
+          <div class="ch-item">🎯 <b id="rgGoal">0/8</b></div>
+          <div class="ch-item">⏱ <b id="rgTime">32.0s</b></div>
+          <div class="ch-item">🏆 최고 <b id="rgBest">0F</b></div>
+          <div class="ch-item rg-relics" id="rgRelics"></div>
+        </div>
+
+        <!-- Wave Survival HUD -->
+        <div class="arena-hud hidden" id="survivalHud">
+          <div class="ch-item">🔥 <b id="survWave">WAVE 1</b></div>
+          <div class="ch-item">🔋 <span class="e-bar"><span id="survEnergyBar"></span></span> <b id="survEnergy">100%</b></div>
+          <div class="ch-item">⏱ <b id="survTime">0.0s</b></div>
+          <div class="ch-item">점수 <b id="survScore">0</b></div>
+          <div class="ch-item">🏆 최고 <b id="survBest">0.0s · W1</b></div>
+        </div>
+
+        <!-- Evolution Lab HUD -->
+        <div class="arena-hud hidden" id="evoHud">
+          <div class="ch-item">🧬 <b id="evoGen">Gen 1</b></div>
+          <div class="ch-item">⚠ <b id="evoDiff">Lv.1 개방 구역</b></div>
+          <div class="ch-item">생존 <b id="evoAlive">12/12</b></div>
+          <div class="ch-item">시간 <b id="evoTimer">18.0s</b></div>
+          <div class="ch-item">최고 <b id="evoBest">0</b></div>
+          <button class="btn sm primary" id="btnAdoptChamp" title="현재 1등 생명체의 신경망을 메인 펫으로 이식">👑 1등 뇌 이식</button>
+          <button class="btn sm" id="btnNextGen" title="즉시 다음 세대로 진화">⏭ 다음 세대</button>
+        </div>
+
+        <!-- Roguelike Relic Picker Modal (3-choice) -->
+        <div class="challenge-modal hidden" id="relicModal">
+          <div class="cm-card wide">
+            <div class="cm-title" id="relicTitle">⚔ 1F 돌파! 유물을 선택하세요</div>
+            <div class="cm-sub" id="relicSub">보상으로 NP를 획득했습니다. 다음 층으로 가져갈 강화 유물 1개를 고르세요.</div>
+            <div class="relic-grid" id="relicGrid"></div>
+          </div>
+        </div>
+
+        <!-- Generic Result Modal (Challenge / Roguelike / Survival) -->
+        <div class="challenge-modal hidden" id="challengeModal">
+          <div class="cm-card">
+            <div class="cm-title" id="cmTitle">결과</div>
+            <div class="cm-sub" id="cmSub"></div>
+            <div class="cm-btns">
+              <button class="btn primary" id="cmRetry">다시 도전</button>
+              <button class="btn" id="cmSandbox">훈련장으로</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-desc" id="stageDesc"></div>
+      </div>
+
+      <!-- TRAINER CONTROLS BAR -->
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <button class="btn praise" id="btnPraise" title="방금 행동에 큰 보상 (+3.5) · Q">♥ 칭찬 <kbd>Q</kbd></button>
+          <button class="btn scold" id="btnScold" title="방금 행동에 벌점 (-4.0) · E / 우클릭">⚡ 훈육 <kbd>E</kbd></button>
+          <button class="btn snack" id="btnSnack" title="AI 앞에 황금 데이터 간식 투하 · R">🍬 간식 <kbd>R</kbd></button>
+        </div>
+
+        <div class="ctrl-group" id="toolGroup">
+          <button class="btn sm active" data-tool="food">◆ 데이터</button>
+          <button class="btn sm" data-tool="hazard">✴ 방화벽</button>
+          <button class="btn sm" data-tool="wall">🧱 벽</button>
+          <button class="btn sm" data-tool="erase">✕ 지우기</button>
+        </div>
+
+        <div class="ctrl-group" id="courseGroup">
+          <button class="btn sm" id="btnCourseCopy" title="현재 배치한 코스를 공유 코드로 복사">📋 코스 복사</button>
+          <button class="btn sm" id="btnCourseLoad" title="공유 받은 코스 코드 불러오기">📥 코스 불러오기</button>
+        </div>
+
+        <div class="ctrl-group" id="speedGroup">
+          <button class="btn sm" data-speed="0">❚❚</button>
+          <button class="btn sm active" data-speed="1">1x</button>
+          <button class="btn sm" data-speed="3">3x</button>
+          <button class="btn sm" data-speed="8">8x</button>
+        </div>
+
+        <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> 시야선</label>
+      </div>
+    </section>
+
+    <!-- RIGHT: BRAIN, NURTURING & SKILLS SIDEBAR -->
+    <aside class="brain-col">
+      <div class="side-tabs three">
+        <button class="side-tab active" data-tab="brain">🧠 뇌</button>
+        <button class="side-tab" data-tab="raising">🌱 육성</button>
+        <button class="side-tab" data-tab="skills">⚡ 스킬 <span class="tab-badge" id="skillDot"></span></button>
+      </div>
+
+      <!-- TAB 1: BRAIN -->
+      <div id="tabBrain" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <span>실시간 학습 상태</span>
+            <span class="mode-badge" id="modeBadge">탐험 중</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric"><span class="m-lbl">학습 횟수</span><b id="mTrain">0</b></div>
+            <div class="metric"><span class="m-lbl">먹은 데이터</span><b class="cyan" id="mEats">0</b></div>
+            <div class="metric"><span class="m-lbl">방화벽 충돌</span><b class="red" id="mHits">0</b></div>
+            <div class="metric"><span class="m-lbl">오차 (Loss)</span><b id="mLoss">0.00</b></div>
+          </div>
+          <div class="eps-row">
+            <div class="eps-top">
+              <span>호기심 (탐험률 ε): <b id="mEps">85%</b></span>
+              <label class="auto-eps"><input type="checkbox" id="chkAutoEps" checked /> 자동 감소</label>
+            </div>
+            <input type="range" id="rngEps" min="0" max="100" value="85" disabled />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>10× 딥 브레인 (39,414 파라미터)</span>
+            <span class="dim tiny">40→160→144→64→6</span>
+          </div>
+          <canvas id="netCanvas" width="340" height="215"></canvas>
+          <div class="q-bars" id="qBars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>학습 곡선 (3초당 보상 / 먹이)</span>
+            <span class="dim tiny" id="chartSummary">데이터 수집 중…</span>
+          </div>
+          <canvas id="chartCanvas" width="340" height="108"></canvas>
+        </div>
+      </div>
+
+      <!-- TAB 2: NURTURING (RAISING) -->
+      <div id="tabRaising" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <span>AI 프로필 &amp; 지능 등급</span>
+            <span class="iq-grade" id="iqGrade">C</span>
+          </div>
+          <div class="pet-name-row">
+            <input type="text" id="inpPetName" maxlength="14" value="NEURO-01" />
+            <div class="iq-pill">IQ <b id="iqVal">80</b> · 회피율 <b id="iqAvoid">50%</b></div>
+          </div>
+          <div class="card-sub">훈련 성향 (실제 보상 함수 변경)</div>
+          <div class="pers-grid" id="persGrid"></div>
+          <div class="dim tiny" id="persDesc" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>훈련 미션 (완료 시 NP 즉시 지급)</span>
+          </div>
+          <div class="mission-list" id="missionList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>육성 훈장 도감</span>
+            <span class="dim tiny" id="badgeCount">0/8</span>
+          </div>
+          <div class="badge-grid" id="badgeGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SKILLS -->
+      <div id="tabSkills" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <span>유전자 · 스킬 업그레이드</span>
+            <span class="np-inline">보유: <b id="mNp2">0</b> NP</span>
+          </div>
+          <p class="dim tiny" style="margin-bottom:10px;line-height:1.5;">
+            데이터를 먹거나 미션·로그라이크로 얻은 <b>NP</b>로 신체와 뇌를 강화하세요.
+            <b>⚡ 대시</b>를 해금하면 AI가 스스로 가속 타이밍을 배웁니다!
+          </p>
+          <div class="skill-list" id="skillList"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/dqn.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

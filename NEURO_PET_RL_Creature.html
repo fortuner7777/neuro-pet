@@ -1,0 +1,3976 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>NEURO-PET v7 — 100단계 진화 · 10배 딥 브레인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #050810;
+  --card: #0a101d;
+  --card-border: rgba(79, 244, 255, 0.22);
+  --cyan: #4ff4ff;
+  --green: #7cff8a;
+  --gold: #ffd166;
+  --red: #ff4d6d;
+  --text: #e3f7ff;
+  --dim: #7b93a8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100%;
+  background: radial-gradient(circle at 20% 0%, #0d1a2d 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: 'Noto Sans KR', system-ui, sans-serif;
+  user-select: none;
+}
+.hidden { display: none !important; }
+.dim { color: var(--dim); }
+.tiny { font-size: 11px; }
+.cyan { color: var(--cyan); }
+.red { color: var(--red); }
+
+.app {
+  width: 100%;
+  min-height: 100vh;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--cyan); box-shadow: 0 0 12px var(--cyan);
+}
+.brand h1 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px; letter-spacing: 2px; color: #fff;
+}
+.brand .tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--cyan);
+  background: rgba(79, 244, 255, 0.1);
+  border: 1px solid rgba(79, 244, 255, 0.3);
+  padding: 2px 8px; border-radius: 999px;
+}
+.evo-pill {
+  font-weight: 700; font-size: 13px;
+  padding: 5px 14px; border-radius: 999px;
+  background: rgba(79, 244, 255, 0.12);
+  border: 1px solid rgba(79, 244, 255, 0.45);
+  color: var(--cyan);
+}
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  background: rgba(79, 244, 255, 0.08);
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { background: rgba(79, 244, 255, 0.18); border-color: var(--cyan); }
+.btn.sm { padding: 6px 10px; font-size: 12px; }
+.btn.active { background: rgba(79, 244, 255, 0.25); border-color: var(--cyan); color: #fff; box-shadow: 0 0 12px rgba(79, 244, 255, 0.25); }
+.btn.primary { background: rgba(79, 244, 255, 0.22); border-color: var(--cyan); color: #fff; }
+.btn.danger { border-color: rgba(255, 77, 109, 0.45); color: #ffb3c1; }
+.btn.danger:hover { background: rgba(255, 77, 109, 0.18); border-color: var(--red); }
+.btn.praise {
+  background: rgba(124, 255, 138, 0.14);
+  border-color: rgba(124, 255, 138, 0.55);
+  color: var(--green);
+}
+.btn.praise:hover { background: rgba(124, 255, 138, 0.26); box-shadow: 0 0 14px rgba(124, 255, 138, 0.3); }
+.btn.scold {
+  background: rgba(255, 77, 109, 0.14);
+  border-color: rgba(255, 77, 109, 0.55);
+  color: #ff9fb1;
+}
+.btn.scold:hover { background: rgba(255, 77, 109, 0.26); box-shadow: 0 0 14px rgba(255, 77, 109, 0.3); }
+kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 1px 5px; border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.file-btn { cursor: pointer; }
+
+/* ===== WORKSPACE ===== */
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 365px;
+  gap: 12px;
+  align-items: stretch;
+  min-height: 0;
+}
+.workspace.wide-arena {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.wide-arena .brain-col {
+  display: none;
+}
+@media (max-width: 1060px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===== ARENA COLUMN ===== */
+.arena-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.stage-bar { display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+.stage-btn {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.14s;
+}
+.stage-btn:hover { border-color: var(--cyan); }
+.stage-btn.active { background: rgba(79, 244, 255, 0.2); border-color: var(--cyan); color: #fff; }
+.stage-btn .cleared { color: var(--green); font-size: 12px; }
+
+.arena-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 440px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  background: #060a12;
+  box-shadow: 0 0 36px rgba(79, 244, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#arena {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 175px);
+  max-width: calc((100vh - 175px) * 1000 / 650);
+  aspect-ratio: 1000 / 650;
+  cursor: crosshair;
+}
+.stage-desc {
+  position: absolute; bottom: 8px; left: 10px; right: 10px;
+  font-size: 12px; color: rgba(227, 247, 255, 0.8);
+  background: rgba(6, 10, 18, 0.76);
+  padding: 5px 10px; border-radius: 6px;
+  pointer-events: none;
+  border: 1px solid rgba(79, 244, 255, 0.14);
+}
+.arena-hud {
+  position: absolute; top: 10px; left: 10px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: rgba(6, 10, 18, 0.88);
+  border: 1px solid rgba(79, 244, 255, 0.42);
+  padding: 7px 14px; border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+}
+.ch-item { display: inline-flex; align-items: center; gap: 6px; }
+.ch-item b { color: var(--cyan); }
+.e-bar {
+  display: inline-block; width: 76px; height: 9px;
+  background: rgba(255, 255, 255, 0.12); border-radius: 5px; overflow: hidden;
+}
+.e-bar > span {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, #4ff4ff, #7cff8a);
+  transition: width 0.1s;
+}
+.status-pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.evo-box { display: flex; align-items: center; gap: 8px; }
+.evo-prog { display: flex; align-items: center; gap: 6px; }
+.evo-prog-bar {
+  width: 72px; height: 7px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1); overflow: hidden;
+}
+.evo-prog-bar > span {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #4ff4ff, #ff70e6);
+  transition: width 0.25s;
+}
+.evo-prog-txt { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); }
+
+.np-pill {
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(255, 209, 102, 0.12);
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  color: var(--gold);
+}
+.np-inline { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold); }
+.rg-relics { font-size: 14px; letter-spacing: 2px; }
+
+.challenge-modal {
+  position: absolute; inset: 0;
+  background: rgba(4, 7, 14, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+}
+.cm-card {
+  background: var(--card);
+  border: 1px solid var(--cyan);
+  border-radius: 14px;
+  padding: 24px 28px;
+  text-align: center;
+  max-width: 92%;
+  box-shadow: 0 0 36px rgba(79, 244, 255, 0.25);
+}
+.cm-card.wide { width: 640px; }
+.cm-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; color: var(--green); }
+.cm-title.fail { color: var(--red); }
+.cm-sub { font-size: 13.5px; color: var(--dim); margin-bottom: 18px; line-height: 1.5; }
+.cm-btns { display: flex; gap: 10px; justify-content: center; }
+
+.relic-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  text-align: left;
+}
+.relic-card {
+  background: rgba(79, 244, 255, 0.05);
+  border: 1px solid rgba(79, 244, 255, 0.35);
+  border-radius: 12px; padding: 14px;
+  cursor: pointer; transition: all 0.15s;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.relic-card:hover {
+  background: rgba(79, 244, 255, 0.16);
+  border-color: var(--gold);
+  transform: translateY(-3px);
+  box-shadow: 0 0 22px rgba(255, 209, 102, 0.28);
+}
+.rc-icon { font-size: 28px; }
+.rc-name { font-weight: 900; font-size: 14.5px; color: #fff; }
+.rc-desc { font-size: 12px; color: var(--dim); line-height: 1.45; }
+
+.controls-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.ctrl-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.toggle-rays {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--dim); cursor: pointer;
+}
+.toggle-rays input { accent-color: var(--cyan); }
+
+/* ===== BRAIN & SKILLS COLUMN ===== */
+.brain-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.side-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-tab {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  color: var(--dim);
+  padding: 8px 10px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all 0.14s;
+}
+.side-tab:hover { color: var(--text); border-color: var(--cyan); }
+.side-tab.active { background: rgba(79, 244, 255, 0.18); border-color: var(--cyan); color: #fff; }
+.tab-badge {
+  display: none; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 8px var(--gold);
+}
+.tab-badge.show { display: inline-block; }
+.tab-pane { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 700; color: var(--cyan);
+  margin-bottom: 10px;
+}
+.mode-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(255, 209, 102, 0.14); color: var(--gold);
+  border: 1px solid rgba(255, 209, 102, 0.4);
+}
+.mode-badge.exploit {
+  background: rgba(124, 255, 138, 0.14); color: var(--green);
+  border-color: rgba(124, 255, 138, 0.4);
+}
+
+.metrics-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  margin-bottom: 10px;
+}
+.metric {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px; padding: 7px 10px;
+  display: flex; justify-content: space-between; align-items: baseline;
+}
+.m-lbl { font-size: 11px; color: var(--dim); }
+.metric b { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+
+.eps-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.eps-top { display: flex; justify-content: space-between; align-items: center; }
+.auto-eps { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--dim); cursor: pointer; }
+.eps-row input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+#netCanvas, #chartCanvas {
+  display: block; width: 100%; height: auto;
+  background: #060a12; border-radius: 8px;
+  border: 1px solid rgba(79, 244, 255, 0.12);
+}
+
+.q-bars {
+  margin-top: 8px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+}
+.q-bar {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px; padding: 4px 2px; text-align: center;
+  font-size: 10px;
+}
+.q-bar.locked { opacity: 0.35; }
+.q-bar.best { border-color: var(--cyan); background: rgba(79, 244, 255, 0.16); }
+.q-bar .q-name { color: var(--dim); margin-bottom: 2px; }
+.q-bar.best .q-name { color: #fff; font-weight: 700; }
+.q-bar .q-val { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--cyan); }
+
+/* ===== SKILLS ===== */
+.skill-list { display: flex; flex-direction: column; gap: 8px; }
+.skill-item {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(79, 244, 255, 0.18);
+  border-radius: 10px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sk-title { font-weight: 700; font-size: 13.5px; color: #fff; display: flex; align-items: center; gap: 6px; }
+.sk-lv { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--cyan); }
+.sk-desc { font-size: 11.5px; color: var(--dim); line-height: 1.45; }
+.sk-bot { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+.sk-pips { display: flex; gap: 4px; }
+.sk-pip { width: 14px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
+.sk-pip.on { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.sk-buy {
+  font-family: 'JetBrains Mono', monospace;
+  padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  background: rgba(255, 209, 102, 0.14); color: var(--gold);
+  cursor: pointer; transition: all 0.14s;
+}
+.sk-buy:hover:not(:disabled) { background: rgba(255, 209, 102, 0.28); box-shadow: 0 0 10px rgba(255, 209, 102, 0.3); }
+.sk-buy:disabled { opacity: 0.35; cursor: not-allowed; }
+.sk-buy.maxed { border-color: rgba(124, 255, 138, 0.4); background: rgba(124, 255, 138, 0.1); color: var(--green); }
+
+/* ===== v4: STACKED RELIC CHIPS, SNACK, NURTURING TAB ===== */
+.rg-relics { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 340px; }
+.relic-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: rgba(79, 244, 255, 0.12);
+  border: 1px solid rgba(79, 244, 255, 0.38);
+  border-radius: 6px; padding: 1px 6px;
+  font-size: 12px; color: #fff;
+}
+.relic-chip .rc-cnt { color: var(--gold); font-weight: 700; font-size: 11px; }
+
+.btn.snack {
+  background: rgba(255, 209, 102, 0.14);
+  border-color: rgba(255, 209, 102, 0.55);
+  color: var(--gold);
+}
+.btn.snack:hover:not(:disabled) { background: rgba(255, 209, 102, 0.26); box-shadow: 0 0 14px rgba(255, 209, 102, 0.3); }
+.btn.snack:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.side-tabs.three { grid-template-columns: repeat(3, 1fr); }
+.iq-grade {
+  font-family: 'JetBrains Mono', monospace; font-weight: 900; font-size: 14px;
+  padding: 2px 10px; border-radius: 999px;
+  background: rgba(255, 209, 102, 0.16); color: var(--gold);
+  border: 1px solid rgba(255, 209, 102, 0.55);
+}
+.pet-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#inpPetName {
+  flex: 1; min-width: 0;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+  color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+  padding: 5px 8px; border-radius: 7px; outline: none;
+}
+#inpPetName:focus { border-color: var(--cyan); }
+.iq-pill { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+.iq-pill b { color: var(--cyan); }
+.card-sub { font-size: 11.5px; color: var(--dim); margin-bottom: 6px; font-weight: 700; }
+.pers-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pers-btn {
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);
+  color: var(--text); padding: 7px 4px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.14s;
+}
+.pers-btn:hover { border-color: var(--cyan); }
+.pers-btn.active { background: rgba(79, 244, 255, 0.22); border-color: var(--cyan); color: #fff; box-shadow: 0 0 10px rgba(79, 244, 255, 0.25); }
+
+.mission-list { display: flex; flex-direction: column; gap: 7px; }
+.mission-item {
+  background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px; padding: 7px 10px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.mi-top { display: flex; justify-content: space-between; font-size: 12px; }
+.mi-rew { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; }
+.mi-bar { height: 5px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; }
+.mi-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.2s; }
+.mi-prog { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--dim); text-align: right; }
+
+.badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.badge-item {
+  background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px; padding: 7px 4px; text-align: center;
+  opacity: 0.35; transition: all 0.15s;
+}
+.badge-item.on {
+  opacity: 1; border-color: rgba(255, 209, 102, 0.55);
+  background: rgba(255, 209, 102, 0.09);
+}
+.bi-ico { font-size: 18px; line-height: 1.2; }
+.bi-name { font-size: 10px; margin-top: 2px; color: var(--text); font-weight: 700; }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(10, 18, 32, 0.95);
+  border: 1px solid var(--cyan);
+  color: #fff; padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 700;
+  box-shadow: 0 0 24px rgba(79, 244, 255, 0.35);
+  z-index: 50;
+  max-width: 90vw; text-align: center;
+}
+
+#arena { touch-action: none; }
+
+/* ===== MOBILE RESPONSIVE (PHONES & TABLETS) ===== */
+@media (max-width: 860px) {
+  html, body { overflow-x: hidden; width: 100%; }
+  .app { padding: 6px 8px 18px; gap: 7px; max-width: 100vw; overflow-x: hidden; }
+  .brain-col, .card { min-width: 0; max-width: 100%; }
+  .topbar { padding: 7px 10px; gap: 6px; }
+  .brand h1 { font-size: 15px; letter-spacing: 1px; }
+  .brand .tag { display: none; }
+  .evo-pill { font-size: 11.5px; padding: 3px 9px; }
+  .evo-prog-bar { width: 48px; }
+  .np-pill { font-size: 11.5px; padding: 3px 9px; }
+  .top-actions { width: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .top-actions .btn.sm { white-space: nowrap; flex-shrink: 0; font-size: 11px; padding: 5px 8px; }
+  #btnTogglePanel { display: none; }
+
+  /* Single-line horizontal swipeable stage bar */
+  .stage-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .stage-btn { white-space: nowrap; flex-shrink: 0; font-size: 12px; padding: 6px 10px; }
+
+  /* Crisp full-width 1000:650 canvas with zero collapse on mobile */
+  .arena-wrap { min-height: 0; width: 100%; aspect-ratio: 1000 / 650; flex: none; }
+  #arena { width: 100%; height: 100%; max-width: none; max-height: none; }
+  .arena-hud { top: 6px; left: 6px; right: 6px; padding: 5px 8px; gap: 7px; font-size: 11px; }
+  .stage-desc { display: none; }
+
+  /* Thumb-friendly controls */
+  .controls-bar { padding: 7px 8px; gap: 6px; }
+  .controls-bar kbd { display: none; }
+  .controls-bar .btn { padding: 8px 11px; font-size: 12.5px; }
+  .controls-bar .btn.sm { padding: 7px 9px; font-size: 11.5px; }
+
+  /* Relic picker stacks cleanly on narrow phones */
+  .cm-card.wide { width: 94%; padding: 16px 14px; }
+  .relic-grid { grid-template-columns: 1fr; gap: 8px; }
+  .relic-card { padding: 10px 12px; flex-direction: row; align-items: center; gap: 10px; }
+  .rc-icon { font-size: 24px; }
+}
+
+</style>
+</head>
+<body>
+<noscript>
+  <div style="background:#ff4d6d;color:#fff;padding:14px;text-align:center;font-weight:700;font-size:14px;">
+    ⚠️ 현재 앱의 파일 미리보기가 자바스크립트를 차단하고 있습니다. 파일을 기기에 저장한 뒤 Chrome 또는 Safari 브라우저로 열어주세요!
+  </div>
+</noscript>
+<div class="app">
+  <!-- ===== TOP HEADER ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>NEURO-PET</h1>
+      <span class="tag">10× DEEP DQN v7</span>
+    </div>
+    <div class="status-pills">
+      <div class="evo-box">
+        <div class="evo-pill" id="evoBadge">Lv.1 원시 세포</div>
+        <div class="evo-prog" title="데이터를 먹을수록 100단계까지 진화합니다">
+          <div class="evo-prog-bar"><span id="evoProgFill"></span></div>
+          <span class="evo-prog-txt" id="evoProgTxt">0/3</span>
+        </div>
+      </div>
+      <div class="np-pill" id="npBadge" title="데이터를 먹어 얻는 신경 포인트">✦ <b id="mNp">0</b> NP</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn sm" id="btnTogglePanel" title="오른쪽 패널 숨기기/보기 (Tab)">🧠 패널 숨기기</button>
+      <button class="btn sm" id="btnFullscreen" title="전체화면 전환 (F)">⛶ 전체화면</button>
+      <button class="btn sm" id="btnMute" title="효과음 켜기/끄기">🔊 소리</button>
+      <button class="btn sm" id="btnExport" title="신경망 가중치 JSON 내보내기">💾 뇌 백업</button>
+      <label class="btn sm file-btn" title="신경망 가중치 JSON 불러오기">📂 불러오기<input type="file" id="fileImport" accept=".json" hidden /></label>
+      <button class="btn sm danger" id="btnReset" title="신경망 초기화">↺ 초기화</button>
+    </div>
+  </header>
+
+  <!-- ===== MAIN WORKSPACE ===== -->
+  <main class="workspace" id="workspace">
+    <!-- LEFT: ARENA + CONTROLS -->
+    <section class="arena-col">
+      <div class="stage-bar" id="stageBar"></div>
+
+      <div class="arena-wrap">
+        <canvas id="arena" width="1000" height="650"></canvas>
+
+        <!-- Challenge HUD -->
+        <div class="arena-hud hidden" id="challengeHud">
+          <div class="ch-item">⏱ <b id="chTime">30.0s</b></div>
+          <div class="ch-item">◆ 먹이 <b id="chEats">0/9</b></div>
+          <div class="ch-item">⚠ 충돌 <b id="chHits">0/3</b></div>
+        </div>
+
+        <!-- Roguelike Dungeon HUD -->
+        <div class="arena-hud hidden" id="roguelikeHud">
+          <div class="ch-item">⚔ <b id="rgFloor">1F</b></div>
+          <div class="ch-item" id="rgHearts">❤❤❤❤</div>
+          <div class="ch-item">🎯 <b id="rgGoal">0/8</b></div>
+          <div class="ch-item">⏱ <b id="rgTime">32.0s</b></div>
+          <div class="ch-item">🏆 최고 <b id="rgBest">0F</b></div>
+          <div class="ch-item rg-relics" id="rgRelics"></div>
+        </div>
+
+        <!-- Wave Survival HUD -->
+        <div class="arena-hud hidden" id="survivalHud">
+          <div class="ch-item">🔥 <b id="survWave">WAVE 1</b></div>
+          <div class="ch-item">🔋 <span class="e-bar"><span id="survEnergyBar"></span></span> <b id="survEnergy">100%</b></div>
+          <div class="ch-item">⏱ <b id="survTime">0.0s</b></div>
+          <div class="ch-item">점수 <b id="survScore">0</b></div>
+          <div class="ch-item">🏆 최고 <b id="survBest">0.0s · W1</b></div>
+        </div>
+
+        <!-- Evolution Lab HUD -->
+        <div class="arena-hud hidden" id="evoHud">
+          <div class="ch-item">🧬 <b id="evoGen">Gen 1</b></div>
+          <div class="ch-item">⚠ <b id="evoDiff">Lv.1 개방 구역</b></div>
+          <div class="ch-item">생존 <b id="evoAlive">12/12</b></div>
+          <div class="ch-item">시간 <b id="evoTimer">18.0s</b></div>
+          <div class="ch-item">최고 <b id="evoBest">0</b></div>
+          <button class="btn sm primary" id="btnAdoptChamp" title="현재 1등 생명체의 신경망을 메인 펫으로 이식">👑 1등 뇌 이식</button>
+          <button class="btn sm" id="btnNextGen" title="즉시 다음 세대로 진화">⏭ 다음 세대</button>
+        </div>
+
+        <!-- Roguelike Relic Picker Modal (3-choice) -->
+        <div class="challenge-modal hidden" id="relicModal">
+          <div class="cm-card wide">
+            <div class="cm-title" id="relicTitle">⚔ 1F 돌파! 유물을 선택하세요</div>
+            <div class="cm-sub" id="relicSub">보상으로 NP를 획득했습니다. 다음 층으로 가져갈 강화 유물 1개를 고르세요.</div>
+            <div class="relic-grid" id="relicGrid"></div>
+          </div>
+        </div>
+
+        <!-- Generic Result Modal (Challenge / Roguelike / Survival) -->
+        <div class="challenge-modal hidden" id="challengeModal">
+          <div class="cm-card">
+            <div class="cm-title" id="cmTitle">결과</div>
+            <div class="cm-sub" id="cmSub"></div>
+            <div class="cm-btns">
+              <button class="btn primary" id="cmRetry">다시 도전</button>
+              <button class="btn" id="cmSandbox">훈련장으로</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-desc" id="stageDesc"></div>
+      </div>
+
+      <!-- TRAINER CONTROLS BAR -->
+      <div class="controls-bar">
+        <div class="ctrl-group">
+          <button class="btn praise" id="btnPraise" title="방금 행동에 큰 보상 (+3.5) · Q">♥ 칭찬 <kbd>Q</kbd></button>
+          <button class="btn scold" id="btnScold" title="방금 행동에 벌점 (-4.0) · E / 우클릭">⚡ 훈육 <kbd>E</kbd></button>
+          <button class="btn snack" id="btnSnack" title="AI 앞에 황금 데이터 간식 투하 · R">🍬 간식 <kbd>R</kbd></button>
+        </div>
+
+        <div class="ctrl-group" id="toolGroup">
+          <button class="btn sm active" data-tool="food">◆ 데이터</button>
+          <button class="btn sm" data-tool="hazard">✴ 방화벽</button>
+          <button class="btn sm" data-tool="wall">🧱 벽</button>
+          <button class="btn sm" data-tool="erase">✕ 지우기</button>
+        </div>
+
+        <div class="ctrl-group" id="courseGroup">
+          <button class="btn sm" id="btnCourseCopy" title="현재 배치한 코스를 공유 코드로 복사">📋 코스 복사</button>
+          <button class="btn sm" id="btnCourseLoad" title="공유 받은 코스 코드 불러오기">📥 코스 불러오기</button>
+        </div>
+
+        <div class="ctrl-group" id="speedGroup">
+          <button class="btn sm" data-speed="0">❚❚</button>
+          <button class="btn sm active" data-speed="1">1x</button>
+          <button class="btn sm" data-speed="3">3x</button>
+          <button class="btn sm" data-speed="8">8x</button>
+        </div>
+
+        <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> 시야선</label>
+      </div>
+    </section>
+
+    <!-- RIGHT: BRAIN, NURTURING & SKILLS SIDEBAR -->
+    <aside class="brain-col">
+      <div class="side-tabs three">
+        <button class="side-tab active" data-tab="brain">🧠 뇌</button>
+        <button class="side-tab" data-tab="raising">🌱 육성</button>
+        <button class="side-tab" data-tab="skills">⚡ 스킬 <span class="tab-badge" id="skillDot"></span></button>
+      </div>
+
+      <!-- TAB 1: BRAIN -->
+      <div id="tabBrain" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <span>실시간 학습 상태</span>
+            <span class="mode-badge" id="modeBadge">탐험 중</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric"><span class="m-lbl">학습 횟수</span><b id="mTrain">0</b></div>
+            <div class="metric"><span class="m-lbl">먹은 데이터</span><b class="cyan" id="mEats">0</b></div>
+            <div class="metric"><span class="m-lbl">방화벽 충돌</span><b class="red" id="mHits">0</b></div>
+            <div class="metric"><span class="m-lbl">오차 (Loss)</span><b id="mLoss">0.00</b></div>
+          </div>
+          <div class="eps-row">
+            <div class="eps-top">
+              <span>호기심 (탐험률 ε): <b id="mEps">85%</b></span>
+              <label class="auto-eps"><input type="checkbox" id="chkAutoEps" checked /> 자동 감소</label>
+            </div>
+            <input type="range" id="rngEps" min="0" max="100" value="85" disabled />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>10× 딥 브레인 (39,414 파라미터)</span>
+            <span class="dim tiny">40→160→144→64→6</span>
+          </div>
+          <canvas id="netCanvas" width="340" height="215"></canvas>
+          <div class="q-bars" id="qBars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>학습 곡선 (3초당 보상 / 먹이)</span>
+            <span class="dim tiny" id="chartSummary">데이터 수집 중…</span>
+          </div>
+          <canvas id="chartCanvas" width="340" height="108"></canvas>
+        </div>
+      </div>
+
+      <!-- TAB 2: NURTURING (RAISING) -->
+      <div id="tabRaising" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <span>AI 프로필 &amp; 지능 등급</span>
+            <span class="iq-grade" id="iqGrade">C</span>
+          </div>
+          <div class="pet-name-row">
+            <input type="text" id="inpPetName" maxlength="14" value="NEURO-01" />
+            <div class="iq-pill">IQ <b id="iqVal">80</b> · 회피율 <b id="iqAvoid">50%</b></div>
+          </div>
+          <div class="card-sub">훈련 성향 (실제 보상 함수 변경)</div>
+          <div class="pers-grid" id="persGrid"></div>
+          <div class="dim tiny" id="persDesc" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>훈련 미션 (완료 시 NP 즉시 지급)</span>
+          </div>
+          <div class="mission-list" id="missionList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>육성 훈장 도감</span>
+            <span class="dim tiny" id="badgeCount">0/8</span>
+          </div>
+          <div class="badge-grid" id="badgeGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SKILLS -->
+      <div id="tabSkills" class="tab-pane hidden">
+        <div class="card">
+          <div class="card-head">
+            <span>유전자 · 스킬 업그레이드</span>
+            <span class="np-inline">보유: <b id="mNp2">0</b> NP</span>
+          </div>
+          <p class="dim tiny" style="margin-bottom:10px;line-height:1.5;">
+            데이터를 먹거나 미션·로그라이크로 얻은 <b>NP</b>로 신체와 뇌를 강화하세요.
+            <b>⚡ 대시</b>를 해금하면 AI가 스스로 가속 타이밍을 배웁니다!
+          </p>
+          <div class="skill-list" id="skillList"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<script>
+/* === dqn.js === */
+// ============================================================
+//  Real Online Double DQN (Deep Q-Network) with Adam Optimizer
+//  + Experience Replay + Soft Target Network + Human Reward Credit
+//  + Neuroevolution Clone/Mutate for Evolution Lab
+// ============================================================
+
+class MLP {
+  constructor(sizes) {
+    this.sizes = sizes.slice();
+    this.layers = [];
+    for (let l = 0; l < sizes.length - 1; l++) {
+      const inN = sizes[l], outN = sizes[l + 1];
+      const scale = Math.sqrt(2 / inN);
+      const w = new Float32Array(outN * inN);
+      const b = new Float32Array(outN);
+      for (let i = 0; i < w.length; i++) w[i] = (Math.random() * 2 - 1) * scale;
+      this.layers.push({
+        inN, outN, w, b,
+        mw: new Float32Array(w.length), vw: new Float32Array(w.length),
+        mb: new Float32Array(outN), vb: new Float32Array(outN),
+        gw: new Float32Array(w.length), gb: new Float32Array(outN),
+      });
+    }
+    this.stepCount = 0;
+    this.lastActs = sizes.map(n => new Float32Array(n));
+  }
+
+  forward(input, record = false) {
+    let prev = input;
+    if (record) {
+      for (let i = 0; i < input.length; i++) this.lastActs[0][i] = input[i];
+    }
+    const acts = [prev];
+    for (let l = 0; l < this.layers.length; l++) {
+      const { inN, outN, w, b } = this.layers[l];
+      const isLast = l === this.layers.length - 1;
+      const out = new Float32Array(outN);
+      for (let o = 0; o < outN; o++) {
+        let sum = b[o];
+        const row = o * inN;
+        for (let i = 0; i < inN; i++) sum += w[row + i] * prev[i];
+        out[o] = isLast ? sum : (sum > 0 ? sum : 0.01 * sum);
+      }
+      if (record) this.lastActs[l + 1].set(out);
+      acts.push(out);
+      prev = out;
+    }
+    return acts;
+  }
+
+  predict(input, record = false) {
+    const acts = this.forward(input, record);
+    return acts[acts.length - 1];
+  }
+
+  zeroGrad() {
+    for (const L of this.layers) { L.gw.fill(0); L.gb.fill(0); }
+  }
+
+  accumulateGrad(input, action, tdError) {
+    const acts = this.forward(input, false);
+    const numL = this.layers.length;
+    const dLoss = -Math.max(-1, Math.min(1, tdError));
+    let delta = new Float32Array(this.layers[numL - 1].outN);
+    delta[action] = dLoss;
+
+    for (let l = numL - 1; l >= 0; l--) {
+      const L = this.layers[l];
+      const prevAct = acts[l];
+      const nextDelta = l > 0 ? new Float32Array(L.inN) : null;
+      for (let o = 0; o < L.outN; o++) {
+        const d = delta[o];
+        if (d === 0) continue;
+        L.gb[o] += d;
+        const row = o * L.inN;
+        for (let i = 0; i < L.inN; i++) {
+          L.gw[row + i] += d * prevAct[i];
+          if (nextDelta) nextDelta[i] += L.w[row + i] * d;
+        }
+      }
+      if (nextDelta) {
+        for (let i = 0; i < L.inN; i++) {
+          if (prevAct[i] <= 0) nextDelta[i] *= 0.01;
+        }
+        delta = nextDelta;
+      }
+    }
+  }
+
+  stepAdam(batchSize, lr = 0.0025, beta1 = 0.9, beta2 = 0.999, eps = 1e-8) {
+    this.stepCount++;
+    const invB = 1 / batchSize;
+    const bc1 = 1 - Math.pow(beta1, this.stepCount);
+    const bc2 = 1 - Math.pow(beta2, this.stepCount);
+    for (const L of this.layers) {
+      for (let i = 0; i < L.w.length; i++) {
+        const g = Math.max(-2, Math.min(2, L.gw[i] * invB));
+        L.mw[i] = beta1 * L.mw[i] + (1 - beta1) * g;
+        L.vw[i] = beta2 * L.vw[i] + (1 - beta2) * g * g;
+        L.w[i] -= lr * (L.mw[i] / bc1) / (Math.sqrt(L.vw[i] / bc2) + eps);
+      }
+      for (let i = 0; i < L.b.length; i++) {
+        const g = Math.max(-2, Math.min(2, L.gb[i] * invB));
+        L.mb[i] = beta1 * L.mb[i] + (1 - beta1) * g;
+        L.vb[i] = beta2 * L.vb[i] + (1 - beta2) * g * g;
+        L.b[i] -= lr * (L.mb[i] / bc1) / (Math.sqrt(L.vb[i] / bc2) + eps);
+      }
+    }
+  }
+
+  copyFrom(other, tau = 1.0) {
+    for (let l = 0; l < this.layers.length; l++) {
+      const dst = this.layers[l], src = other.layers[l];
+      if (tau >= 1.0) {
+        dst.w.set(src.w); dst.b.set(src.b);
+      } else {
+        const inv = 1 - tau;
+        for (let i = 0; i < dst.w.length; i++) dst.w[i] = inv * dst.w[i] + tau * src.w[i];
+        for (let i = 0; i < dst.b.length; i++) dst.b[i] = inv * dst.b[i] + tau * src.b[i];
+      }
+    }
+  }
+
+  /** Create a mutated clone for the Evolution Lab. */
+  cloneMutated(rate = 0.14, sigma = 0.18) {
+    const m = new MLP(this.sizes);
+    m.copyFrom(this, 1.0);
+    for (const L of m.layers) {
+      for (let i = 0; i < L.w.length; i++) {
+        if (Math.random() < rate) {
+          // Box-Muller approx using sum of 3 uniforms
+          const n = ((Math.random() + Math.random() + Math.random()) / 1.5 - 1) * sigma;
+          L.w[i] += n;
+        }
+      }
+      for (let i = 0; i < L.b.length; i++) {
+        if (Math.random() < rate) {
+          L.b[i] += ((Math.random() + Math.random() + Math.random()) / 1.5 - 1) * sigma * 0.5;
+        }
+      }
+    }
+    return m;
+  }
+
+  serialize() {
+    const r4 = arr => {
+      const out = new Array(arr.length);
+      for (let i = 0; i < arr.length; i++) out[i] = Math.round(arr[i] * 10000) / 10000;
+      return out;
+    };
+    return {
+      sizes: this.sizes,
+      stepCount: this.stepCount,
+      layers: this.layers.map(L => ({ w: r4(L.w), b: r4(L.b) })),
+    };
+  }
+
+  deserialize(data) {
+    if (!data || !data.layers || data.layers.length !== this.layers.length) return false;
+    this.stepCount = data.stepCount || 0;
+    for (let l = 0; l < this.layers.length; l++) {
+      if (data.layers[l].w.length !== this.layers[l].w.length) return false;
+      this.layers[l].w.set(data.layers[l].w);
+      this.layers[l].b.set(data.layers[l].b);
+      this.layers[l].mw.fill(0); this.layers[l].vw.fill(0);
+      this.layers[l].mb.fill(0); this.layers[l].vb.fill(0);
+    }
+    return true;
+  }
+}
+
+class DQNAgent {
+  constructor(inputSize = 40, numActions = 6) {
+    this.inputSize = inputSize;
+    this.numActions = numActions;
+    // 10.5x expanded Deep Q-Network: 39,414 parameters (vs 3,734 in v6)
+    this.sizes = [inputSize, 160, 144, 64, numActions];
+    this.reset();
+  }
+
+  get paramCount() {
+    let total = 0;
+    for (const L of this.net.layers) total += L.w.length + L.b.length;
+    return total;
+  }
+
+  reset() {
+    this.net = new MLP(this.sizes);
+    this.target = new MLP(this.sizes);
+    this.target.copyFrom(this.net, 1.0);
+
+    this.bufferCap = 18000;
+    this.buffer = [];
+    this.bufPtr = 0;
+
+    this.gamma = 0.94;
+    this.lr = 0.0014;
+    this.batchSize = 16;
+    this.epsilon = 0.85;
+    this.epsilonMin = 0.04;
+    this.epsilonDecay = 0.99935;
+    this.manualEpsilon = null;
+
+    this.totalSteps = 0;
+    this.trainSteps = 0;
+    this.lastLoss = 0;
+    this.lastQ = new Float32Array(this.numActions);
+    this.lastAction = 0;
+    this.wasExplore = false;
+  }
+
+  get currentEpsilon() {
+    return this.manualEpsilon !== null ? this.manualEpsilon : this.epsilon;
+  }
+
+  /**
+   * Choose an action among [0 .. allowedActions-1].
+   * Allows locking action 5 (Dash) until unlocked by skill upgrades.
+   */
+  act(state, allowedActions = this.numActions) {
+    const q = this.net.predict(state, true);
+    this.lastQ.set(q);
+    const limit = Math.max(1, Math.min(allowedActions, this.numActions));
+    let action = 0;
+    if (Math.random() < this.currentEpsilon) {
+      action = Math.floor(Math.random() * limit);
+      this.wasExplore = true;
+    } else {
+      let best = -Infinity;
+      for (let i = 0; i < limit; i++) {
+        if (q[i] > best) { best = q[i]; action = i; }
+      }
+      this.wasExplore = false;
+    }
+    this.lastAction = action;
+    return action;
+  }
+
+  remember(s, a, r, s2, done = false) {
+    const exp = {
+      s: Float32Array.from(s),
+      a,
+      r,
+      s2: Float32Array.from(s2),
+      done: !!done,
+    };
+    if (this.buffer.length < this.bufferCap) {
+      this.buffer.push(exp);
+    } else {
+      this.buffer[this.bufPtr] = exp;
+    }
+    this.bufPtr = (this.bufPtr + 1) % this.bufferCap;
+    this.totalSteps++;
+    if (this.manualEpsilon === null && this.epsilon > this.epsilonMin) {
+      this.epsilon = Math.max(this.epsilonMin, this.epsilon * this.epsilonDecay);
+    }
+  }
+
+  injectHumanReward(amount, lookback = 14) {
+    const n = this.buffer.length;
+    if (n === 0) return;
+    const count = Math.min(lookback, n);
+    let weight = 1.0;
+    for (let k = 0; k < count; k++) {
+      const idx = (this.bufPtr - 1 - k + n) % n;
+      this.buffer[idx].r += amount * weight;
+      weight *= 0.82;
+    }
+    for (let u = 0; u < 4; u++) this.train(true);
+  }
+
+  train(focusRecent = false, allowedActions = this.numActions) {
+    const n = this.buffer.length;
+    if (n < this.batchSize) return 0;
+    const limit = Math.max(1, Math.min(allowedActions, this.numActions));
+
+    this.net.zeroGrad();
+    let lossSum = 0;
+
+    for (let b = 0; b < this.batchSize; b++) {
+      let idx;
+      if (focusRecent && b < 12) {
+        idx = (this.bufPtr - 1 - (b % Math.min(16, n)) + n) % n;
+      } else {
+        idx = Math.floor(Math.random() * n);
+      }
+      const e = this.buffer[idx];
+      const qCurr = this.net.predict(e.s, false)[e.a];
+
+      let targetQ = e.r;
+      if (!e.done) {
+        const qNextOnline = this.net.predict(e.s2, false);
+        let bestA = 0, bestV = -Infinity;
+        for (let i = 0; i < limit; i++) {
+          if (qNextOnline[i] > bestV) { bestV = qNextOnline[i]; bestA = i; }
+        }
+        const qNextTarget = this.target.predict(e.s2, false)[bestA];
+        targetQ += this.gamma * Math.max(-35, Math.min(35, qNextTarget));
+      }
+
+      const td = targetQ - qCurr;
+      lossSum += Math.abs(td);
+      this.net.accumulateGrad(e.s, e.a, td);
+    }
+
+    this.net.stepAdam(this.batchSize, this.lr);
+    this.target.copyFrom(this.net, 0.02);
+    this.trainSteps++;
+    this.lastLoss = lossSum / this.batchSize;
+    return this.lastLoss;
+  }
+
+  loadMLP(mlp) {
+    this.net.copyFrom(mlp, 1.0);
+    this.target.copyFrom(mlp, 1.0);
+    this.epsilon = Math.min(this.epsilon, 0.15);
+  }
+
+  serialize() {
+    return {
+      v: 2,
+      net: this.net.serialize(),
+      epsilon: this.epsilon,
+      totalSteps: this.totalSteps,
+      trainSteps: this.trainSteps,
+    };
+  }
+
+  deserialize(data) {
+    if (!data || !data.net) return false;
+    if (!this.net.deserialize(data.net)) return false;
+    this.target.copyFrom(this.net, 1.0);
+    this.epsilon = typeof data.epsilon === 'number' ? data.epsilon : 0.15;
+    this.totalSteps = data.totalSteps || 0;
+    this.trainSteps = data.trainSteps || 0;
+    this.buffer = [];
+    this.bufPtr = 0;
+    return true;
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { MLP, DQNAgent };
+
+
+/* === audio.js === */
+// ============================================================
+//  Procedural WebAudio SFX for RL Creature Lab
+// ============================================================
+const Sound = (() => {
+  let ctx = null, muted = false;
+  const last = {};
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) ctx = new AC();
+  }
+
+  function throttle(key, ms) {
+    const now = performance.now();
+    if (last[key] && now - last[key] < ms) return true;
+    last[key] = now;
+    return false;
+  }
+
+  function tone(freq, freq2, dur, type = 'sine', gain = 0.08, delay = 0) {
+    if (muted || !ctx) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.04);
+  }
+
+  return {
+    init,
+    setMuted(m) { muted = !!m; },
+    get muted() { return muted; },
+    eat() {
+      if (throttle('eat', 55)) return;
+      tone(580, 920, 0.11, 'sine', 0.07);
+    },
+    eatSuper() {
+      if (throttle('eatSuper', 80)) return;
+      tone(660, 990, 0.12, 'triangle', 0.09);
+      tone(990, 1480, 0.16, 'sine', 0.07, 0.06);
+    },
+    hit() {
+      if (throttle('hit', 90)) return;
+      tone(160, 70, 0.16, 'sawtooth', 0.07);
+    },
+    praise() {
+      tone(523.25, 659.25, 0.12, 'triangle', 0.08);
+      tone(783.99, 1046.5, 0.18, 'sine', 0.08, 0.07);
+    },
+    scold() {
+      tone(220, 130, 0.16, 'square', 0.06);
+    },
+    clear() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f * 1.02, 0.25, 'triangle', 0.08, i * 0.08));
+    },
+    evolve() {
+      [440, 554.37, 659.25, 880].forEach((f, i) => tone(f, f * 1.04, 0.28, 'sine', 0.08, i * 0.07));
+    },
+    click() {
+      tone(720, 720, 0.035, 'sine', 0.04);
+    },
+  };
+})();
+
+
+/* === renderer.js === */
+// ============================================================
+//  NEURO-PET v6 Graphics Engine
+//  - Clean modern sci-fi aesthetic with cached glow sprites (60fps on mobile!)
+//  - 10 Distinct Evolutionary Creature Forms (Lv.1 -> Lv.10)
+//  - Diverse Entities: Crystals, Firewall Nodes, Tri-Blade Drones, Glass Barriers, Danger Zones & Boss
+// ============================================================
+
+const CreatureRenderer = (() => {
+  // Fast pre-rendered radial glow sprite cache (eliminates expensive mobile shadowBlur!)
+  const glowCache = {};
+  function getGlow(hex) {
+    if (glowCache[hex]) return glowCache[hex];
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(48, 48, 2, 48, 48, 48);
+    grad.addColorStop(0, hex);
+    grad.addColorStop(0.32, hex + '66');
+    grad.addColorStop(1, hex + '00');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 96, 96);
+    return (glowCache[hex] = c);
+  }
+
+  function drawGlow(ctx, x, y, radius, hex, alpha = 0.55) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(getGlow(hex), x - radius, y - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
+
+  // Ambient floating dust particles (initialized once)
+  const dust = Array.from({ length: 34 }, () => ({
+    x: Math.random() * 1000,
+    y: Math.random() * 650,
+    r: 0.8 + Math.random() * 1.4,
+    vx: (Math.random() - 0.5) * 0.18,
+    vy: (Math.random() - 0.5) * 0.18,
+    a: 0.12 + Math.random() * 0.22,
+  }));
+
+  function drawBackdrop(ctx, W, H, mode, tick) {
+    // Clean deep midnight gradient
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, W * 0.72);
+    if (mode === 'roguelike') {
+      bg.addColorStop(0, '#0e0b1f'); bg.addColorStop(1, '#05060d');
+    } else if (mode === 'survival') {
+      bg.addColorStop(0, '#140a14'); bg.addColorStop(1, '#05060c');
+    } else if (mode === 'evo_lab') {
+      bg.addColorStop(0, '#091519'); bg.addColorStop(1, '#04070d');
+    } else {
+      bg.addColorStop(0, '#091322'); bg.addColorStop(1, '#04070e');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Clean subtle dot-matrix grid (much cleaner than heavy solid lines)
+    const dotCol = mode === 'roguelike' ? 'rgba(179,136,255,0.16)'
+                 : mode === 'survival'  ? 'rgba(255,107,139,0.15)'
+                 : 'rgba(79,244,255,0.14)';
+    ctx.fillStyle = dotCol;
+    for (let x = 40; x < W; x += 40) {
+      for (let y = 40; y < H; y += 40) {
+        ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+      }
+    }
+
+    // Subtle floating ambient dust
+    ctx.fillStyle = '#a8e6ff';
+    for (const d of dust) {
+      d.x = (d.x + d.vx + W) % W;
+      d.y = (d.y + d.vy + H) % H;
+      ctx.globalAlpha = d.a * (0.7 + 0.3 * Math.sin(tick * 0.02 + d.x));
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Sleek cyber corner frame brackets
+    const bCol = mode === 'roguelike' ? 'rgba(179,136,255,0.35)'
+               : mode === 'survival'  ? 'rgba(255,77,109,0.35)'
+               : 'rgba(79,244,255,0.28)';
+    ctx.strokeStyle = bCol;
+    ctx.lineWidth = 2;
+    const m = 10, len = 26;
+    ctx.beginPath();
+    ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m);
+    ctx.moveTo(W - m - len, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + len);
+    ctx.moveTo(m, H - m - len); ctx.lineTo(m, H - m); ctx.lineTo(m + len, H - m);
+    ctx.moveTo(W - m - len, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - len);
+    ctx.stroke();
+  }
+
+  function drawWall(ctx, w, isGhost = false) {
+    ctx.save();
+    if (isGhost) {
+      ctx.globalAlpha = 0.32 + 0.2 * Math.sin(performance.now() * 0.012);
+      ctx.fillStyle = 'rgba(255, 77, 109, 0.18)';
+      ctx.strokeStyle = '#ff7096';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+      ctx.restore();
+      return;
+    }
+    // Clean beveled cyber-glass barrier
+    const grad = ctx.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h);
+    grad.addColorStop(0, 'rgba(30, 16, 36, 0.88)');
+    grad.addColorStop(1, 'rgba(54, 18, 38, 0.78)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(w.x, w.y, w.w, w.h, 5) : ctx.rect(w.x, w.y, w.w, w.h);
+    ctx.fill();
+
+    // Subtle inner stripe trim
+    ctx.strokeStyle = 'rgba(255, 92, 138, 0.82)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 180, 200, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(w.x + 3, w.y + 3, Math.max(0, w.w - 6), Math.max(0, w.h - 6));
+    ctx.restore();
+  }
+
+  function drawFood(ctx, f) {
+    const col = f.isSuper ? '#ffd166' : '#4ff4ff';
+    const sc = 1 + Math.sin(f.pulse) * 0.09;
+    drawGlow(ctx, f.x, f.y, f.r * (f.isSuper ? 3.2 : 2.5), col, f.isSuper ? 0.55 : 0.38);
+
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.pulse * 0.35);
+    const r = f.r * sc;
+
+    // Faceted crystal diamond
+    ctx.fillStyle = f.isSuper ? 'rgba(255, 209, 102, 0.34)' : 'rgba(79, 244, 255, 0.26)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.15);
+    ctx.lineTo(r * 0.95, 0);
+    ctx.lineTo(0, r * 1.15);
+    ctx.lineTo(-r * 0.95, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp bright center facet
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, f.isSuper ? 3.2 : 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHazard(ctx, h, showRays) {
+    // Directional trajectory indicator for moving viruses
+    if (showRays && h.moving) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 112, 166, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(h.x, h.y);
+      ctx.lineTo(h.x + h.vx * 24, h.y + h.vy * 24);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawGlow(ctx, h.x, h.y, h.r * 2.4, '#ff3b6b', 0.42);
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(h.rot);
+
+    if (h.moving) {
+      // Sleek Tri-Blade Patrol Virus Drone
+      ctx.fillStyle = 'rgba(255, 59, 107, 0.25)';
+      ctx.strokeStyle = '#ff4d79';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const rad = i % 2 === 0 ? h.r * 1.08 : h.r * 0.42;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Clean Octagonal Firewall Node
+      ctx.fillStyle = 'rgba(40, 10, 22, 0.85)';
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const px = Math.cos(a) * h.r, py = Math.sin(a) * h.r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Inner warning ring + core
+      ctx.strokeStyle = 'rgba(255, 130, 160, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, h.r * 0.55, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDangerZone(ctx, z) {
+    ctx.save();
+    const p = Math.min(1, z.t / z.dur);
+    ctx.fillStyle = `rgba(255, 42, 95, ${(0.06 + p * 0.2).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(255, 77, 109, ${(0.35 + p * 0.6).toFixed(2)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Expanding inner charge circle
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(z.x, z.y, z.r * p, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTrail(ctx, c, bodyColor, tierIdx) {
+    if (c.trail.length <= 1) return;
+    for (let i = 1; i < c.trail.length; i++) {
+      const t = i / c.trail.length;
+      if (tierIdx >= 8 && !c.trail[i].dash) {
+        const hue = (190 + i * 8 + c.tailPhase * 14) % 360;
+        ctx.strokeStyle = `hsla(${hue}, 95%, 70%, ${(t * 0.52).toFixed(2)})`;
+        ctx.lineWidth = t * 10;
+      } else {
+        ctx.strokeStyle = c.trail[i].dash ? '#ffd166' : bodyColor;
+        ctx.globalAlpha = t * (c.trail[i].dash ? 0.72 : 0.34);
+        ctx.lineWidth = t * (c.trail[i].dash ? 11 : 5 + Math.min(tierIdx, 6) * 0.9);
+      }
+      ctx.beginPath();
+      ctx.moveTo(c.trail[i - 1].x, c.trail[i - 1].y);
+      ctx.lineTo(c.trail[i].x, c.trail[i].y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSegments(ctx, c, col, count, scaleStart = 0.78) {
+    if (c.trail.length < 3) return;
+    for (let s = count - 1; s >= 0; s--) {
+      const idx = c.trail.length - 1 - (s + 1) * 3;
+      if (idx < 0) continue;
+      const pt = c.trail[idx];
+      const segR = Math.max(4, c.r * (scaleStart - s * 0.095));
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = '#091422';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, segR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, segR * 0.36, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /**
+   * 100-Stage Evolutionary Renderer (10 Major Forms x 10 Sub-Tiers)
+   */
+  function draw(ctx, c, tierIdx, bodyColor, opts = {}) {
+    const { showCrown = false, showEnergyBar = false, shieldActive = false, level = (tierIdx * 10 + 1) } = opts;
+    const majorIdx = Math.max(0, Math.min(9, Math.floor((level - 1) / 10)));
+    const subTier = (level - 1) % 10; // 0..9 within each major form
+    const growthScale = 1 + subTier * 0.022 + (level >= 100 ? 0.12 : 0);
+
+    drawTrail(ctx, c, bodyColor, majorIdx);
+
+    const col = c.dashTimer > 0 ? '#ffd166' : (c.mood < 0 ? '#ff4d6d' : (c.mood > 0 ? '#7cff8a' : bodyColor));
+    const ph = c.tailPhase;
+
+    // Soft halo behind creature (cached glow sprite!)
+    drawGlow(ctx, c.x, c.y, c.r * (2.6 + majorIdx * 0.15 + subTier * 0.05), col, showCrown || level >= 100 ? 0.68 : 0.46);
+
+    // Articulated body segments for Lv.51~60 Cyber Dragon (majorIdx 5) & Lv.71~80 Astral Leviathan (majorIdx 7)
+    if (majorIdx === 5) drawSegments(ctx, c, col, 4, 0.76);
+    if (majorIdx === 7) drawSegments(ctx, c, col, 6, 0.82);
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.angle);
+    ctx.scale(growthScale, growthScale);
+
+    // Sub-tier orbiting energy sparks (grows visibly from subTier 3..9!)
+    if (subTier >= 3) {
+      const sparkCount = subTier >= 8 ? 3 : (subTier >= 5 ? 2 : 1);
+      const orbitR = c.r * 1.55;
+      for (let k = 0; k < sparkCount; k++) {
+        const a = ph * 0.55 + (k / sparkCount) * Math.PI * 2;
+        ctx.fillStyle = level >= 100 ? '#ffd166' : col;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * orbitR, Math.sin(a) * orbitR, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (level >= 100) {
+      // Lv.100 MAX Golden Singularity Halo
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r * 2.15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    tierIdx = majorIdx;
+
+    if (tierIdx === 0) {
+      // Lv.1 원시 세포 (Proto Cell)
+      ctx.fillStyle = 'rgba(79, 244, 255, 0.16)';
+      ctx.strokeStyle = col; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const wob = 1 + Math.sin(a * 3 + ph * 0.9) * 0.11 + Math.cos(a * 2 - ph * 0.6) * 0.07;
+        const rx = Math.cos(a) * c.r * wob, ry = Math.sin(a) * c.r * 0.92 * wob;
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-c.r * 0.9, 0);
+      ctx.quadraticCurveTo(-c.r * 1.5, Math.sin(ph) * 6, -c.r * 2.0, -Math.sin(ph) * 5);
+      ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(5, 0, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#061018'; ctx.beginPath(); ctx.arc(6, 0, 1.9, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 1) {
+      // Lv.2 데이터 유충 (Data Larva)
+      for (let i = 1; i <= 3; i++) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(-c.r * (0.9 + i * 0.5), Math.sin(ph - i * 0.9) * (3 + i * 1.8), Math.max(2, 5.2 - i), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 0.8, -5); ctx.quadraticCurveTo(c.r * 1.4, -10 + Math.sin(ph) * 2, c.r * 1.7, -8);
+      ctx.moveTo(c.r * 0.8, 5);  ctx.quadraticCurveTo(c.r * 1.4, 10 - Math.sin(ph) * 2, c.r * 1.7, 8);
+      ctx.stroke();
+      ctx.fillStyle = '#081822'; ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.25, 0);
+      ctx.quadraticCurveTo(c.r * 0.5, -c.r * 0.95, -c.r * 1.0, 0);
+      ctx.quadraticCurveTo(c.r * 0.5, c.r * 0.95, c.r * 1.25, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(c.r * 0.45, 0, 3.6, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#061018'; ctx.beginPath(); ctx.arc(c.r * 0.55, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 2) {
+      // Lv.3 신경 가오리 (Neuro Manta Ray)
+      const flap = Math.sin(ph * 0.8) * 5;
+      ctx.fillStyle = 'rgba(124, 255, 138, 0.14)'; ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.35, 0);
+      ctx.quadraticCurveTo(c.r * 0.5, -c.r * 1.2, -c.r * 0.5, -c.r * 1.85 + flap);
+      ctx.quadraticCurveTo(-c.r * 0.7, -c.r * 0.6, -c.r * 1.1, 0);
+      ctx.quadraticCurveTo(-c.r * 0.7, c.r * 0.6, -c.r * 0.5, c.r * 1.85 - flap);
+      ctx.quadraticCurveTo(c.r * 0.5, c.r * 1.2, c.r * 1.35, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-c.r * 1.1, 0); ctx.quadraticCurveTo(-c.r * 1.9, Math.sin(ph) * 7, -c.r * 2.5, -Math.sin(ph) * 5); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(c.r * 0.55, -5, 3, 0, Math.PI * 2); ctx.arc(c.r * 0.55, 5, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#061018';
+      ctx.beginPath(); ctx.arc(c.r * 0.65, -5, 1.4, 0, Math.PI * 2); ctx.arc(c.r * 0.65, 5, 1.4, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 3) {
+      // Lv.4 사이버 해파리 (Cyber Medusae)
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+      for (let t = -1.5; t <= 1.5; t += 1) {
+        const baseY = t * 5;
+        ctx.beginPath();
+        ctx.moveTo(-c.r * 0.5, baseY);
+        ctx.quadraticCurveTo(-c.r * 1.4, baseY + Math.sin(ph + t) * 7, -c.r * 2.3, baseY - Math.sin(ph + t) * 5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(112, 161, 255, 0.22)'; ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r * 1.05, -Math.PI * 0.55, Math.PI * 0.55);
+      ctx.quadraticCurveTo(-c.r * 0.65, 0, Math.cos(-Math.PI * 0.55) * c.r * 1.05, Math.sin(-Math.PI * 0.55) * c.r * 1.05);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(c.r * 0.35, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(c.r * 0.45, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 4) {
+      // Lv.5 플라즈마 상어 (Plasma Shark)
+      ctx.fillStyle = '#0a1626'; ctx.strokeStyle = col; ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.6, 0);
+      ctx.lineTo(c.r * 0.3, -c.r * 0.65);
+      ctx.lineTo(-c.r * 0.35, -c.r * 1.65);
+      ctx.lineTo(-c.r * 0.55, -c.r * 0.55);
+      ctx.lineTo(-c.r * 1.45, -c.r * 0.25);
+      ctx.lineTo(-c.r * 1.9, -c.r * 0.85 + Math.sin(ph) * 4);
+      ctx.lineTo(-c.r * 1.55, 0);
+      ctx.lineTo(-c.r * 1.9, c.r * 0.85 + Math.sin(ph) * 4);
+      ctx.lineTo(-c.r * 1.45, c.r * 0.25);
+      ctx.lineTo(-c.r * 0.55, c.r * 0.55);
+      ctx.lineTo(-c.r * 0.35, c.r * 1.65);
+      ctx.lineTo(c.r * 0.3, c.r * 0.65);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(c.r * 0.55, -5.5, 5, 2.5); ctx.fillRect(c.r * 0.55, 3, 5, 2.5);
+
+    } else if (tierIdx === 5) {
+      // Lv.6 사이버 드래곤 (Cyber Wyrm)
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(2, -c.r * 0.65); ctx.lineTo(-c.r * 1.15, -c.r * 1.35);
+      ctx.moveTo(2, c.r * 0.65);  ctx.lineTo(-c.r * 1.15, c.r * 1.35);
+      ctx.stroke();
+      ctx.fillStyle = '#12101e'; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.55, 0); ctx.lineTo(c.r * 0.45, -c.r * 0.95);
+      ctx.lineTo(-c.r * 0.85, -c.r * 0.7); ctx.lineTo(-c.r * 1.15, 0);
+      ctx.lineTo(-c.r * 0.85, c.r * 0.7); ctx.lineTo(c.r * 0.45, c.r * 0.95);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(c.r * 0.35, -7); ctx.lineTo(c.r * 0.9, -4); ctx.lineTo(c.r * 0.45, -3); ctx.closePath();
+      ctx.moveTo(c.r * 0.35, 7);  ctx.lineTo(c.r * 0.9, 4);  ctx.lineTo(c.r * 0.45, 3);  ctx.closePath();
+      ctx.fill();
+
+    } else if (tierIdx === 6) {
+      // Lv.7 퀀텀 피닉스 (Quantum Phoenix)
+      const flap = Math.sin(ph * 0.8) * 6;
+      ctx.fillStyle = 'rgba(255, 165, 2, 0.24)'; ctx.strokeStyle = col; ctx.lineWidth = 2.1;
+      // 3-feather swept solar wings
+      for (let f = 0; f < 3; f++) {
+        const ox = 4 - f * 5, wy = 24 + f * 4 - flap * (1 - f * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(ox, -5); ctx.lineTo(ox - 12 - f * 3, -wy); ctx.lineTo(ox - 10, -7); ctx.closePath();
+        ctx.moveTo(ox, 5);  ctx.lineTo(ox - 12 - f * 3, wy);  ctx.lineTo(ox - 10, 7);  ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = '#241208';
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.5, 0); ctx.lineTo(0, -c.r * 0.75); ctx.lineTo(-c.r * 1.4, 0); ctx.lineTo(0, c.r * 0.75);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff5cc'; ctx.beginPath(); ctx.arc(c.r * 0.45, 0, 4, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 7) {
+      // Lv.8 아스트랄 리바이어던 (Astral Leviathan)
+      ctx.save();
+      ctx.rotate(ph * 0.35);
+      ctx.strokeStyle = 'rgba(162, 155, 254, 0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.r * 1.45, -0.8, 0.8);
+      ctx.moveTo(Math.cos(Math.PI - 0.8) * c.r * 1.45, Math.sin(Math.PI - 0.8) * c.r * 1.45);
+      ctx.arc(0, 0, c.r * 1.45, Math.PI - 0.8, Math.PI + 0.8);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#120d26'; ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.65, 0); ctx.lineTo(c.r * 0.35, -c.r * 1.05);
+      ctx.lineTo(-c.r * 0.9, -c.r * 0.8); ctx.lineTo(-c.r * 1.2, 0);
+      ctx.lineTo(-c.r * 0.9, c.r * 0.8); ctx.lineTo(c.r * 0.35, c.r * 1.05);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4ff4ff';
+      ctx.beginPath(); ctx.arc(c.r * 0.55, -5, 2.8, 0, Math.PI * 2); ctx.arc(c.r * 0.55, 5, 2.8, 0, Math.PI * 2); ctx.fill();
+
+    } else if (tierIdx === 8) {
+      // Lv.9 차원 수호자 (Dimension Seraph)
+      const flap = Math.sin(ph * 0.7) * 5;
+      ctx.fillStyle = 'rgba(255, 112, 230, 0.22)'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+      // 6 sacred wings
+      for (let w = 0; w < 3; w++) {
+        const yOff = 22 + w * 6 - flap * 0.6;
+        const xOff = 4 - w * 8;
+        ctx.beginPath();
+        ctx.moveTo(xOff, -5); ctx.lineTo(xOff - 10, -yOff); ctx.lineTo(xOff - 16, -8); ctx.closePath();
+        ctx.moveTo(xOff, 5);  ctx.lineTo(xOff - 10, yOff);  ctx.lineTo(xOff - 16, 8);  ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Double counter-rotating rings
+      ctx.save(); ctx.rotate(ph * 0.4);
+      ctx.strokeStyle = '#4ff4ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, c.r * 1.45, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.save(); ctx.rotate(-ph * 0.3);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, c.r * 1.75, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(c.r * 1.35, 0); ctx.lineTo(0, -c.r * 0.9); ctx.lineTo(-c.r * 1.1, 0); ctx.lineTo(0, c.r * 0.9);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#090616'; ctx.beginPath(); ctx.arc(3, 0, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ff4ff'; ctx.beginPath(); ctx.arc(4.2, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    } else {
+      // Lv.10 오메가 특이점 (Omega Singularity)
+      ctx.save();
+      ctx.rotate(ph * 0.45);
+      // 6 rotating prism petals
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const hue = (k * 60 + ph * 20) % 360;
+        ctx.fillStyle = `hsla(${hue}, 95%, 65%, 0.25)`;
+        ctx.strokeStyle = `hsl(${hue}, 95%, 72%)`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * c.r * 0.85, Math.sin(a) * c.r * 0.85);
+        ctx.lineTo(Math.cos(a - 0.24) * c.r * 1.85, Math.sin(a - 0.24) * c.r * 1.85);
+        ctx.lineTo(Math.cos(a) * c.r * 2.15, Math.sin(a) * c.r * 2.15);
+        ctx.lineTo(Math.cos(a + 0.24) * c.r * 1.85, Math.sin(a + 0.24) * c.r * 1.85);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4 orbiting starlight satellites
+      ctx.save();
+      ctx.rotate(-ph * 0.6);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, c.r * 1.65, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        ctx.fillStyle = k % 2 ? '#ffd166' : '#4ff4ff';
+        ctx.beginPath(); ctx.arc(Math.cos(a) * c.r * 1.65, Math.sin(a) * c.r * 1.65, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Event-horizon obsidian core with bright white accretion rim
+      ctx.fillStyle = '#04040a';
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(0, 0, c.r * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4ff4ff';
+      ctx.beginPath(); ctx.arc(c.r * 0.32, 0, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (shieldActive) {
+      ctx.strokeStyle = 'rgba(79, 244, 255, 0.85)';
+      ctx.fillStyle = 'rgba(79, 244, 255, 0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, c.r * 1.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (showCrown) {
+      ctx.save(); ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('👑', c.x, c.y - c.r - 12); ctx.restore();
+    }
+    if (showEnergyBar) {
+      const bw = 28, bh = 3.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(c.x - bw / 2, c.y + c.r + 9, bw, bh);
+      ctx.fillStyle = c.energy > 35 ? '#7cff8a' : '#ff4d6d';
+      ctx.fillRect(c.x - bw / 2, c.y + c.r + 9, bw * Math.max(0, Math.min(1, c.energy / 100)), bh);
+    }
+  }
+
+  function drawBoss(ctx, boss) {
+    if (!boss || boss.hp <= 0) return;
+    drawGlow(ctx, boss.x, boss.y, boss.r * 2.5, '#ff2a5f', 0.55);
+    ctx.save();
+    ctx.translate(boss.x, boss.y);
+    ctx.rotate(boss.rot);
+
+    ctx.fillStyle = 'rgba(255, 42, 95, 0.22)';
+    ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const r = i % 2 === 0 ? boss.r : boss.r * 0.74;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = boss.hitFlash > 0 ? '#ffffff' : '#240712';
+    ctx.beginPath(); ctx.arc(0, 0, boss.r * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(0, 0, boss.r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    const bw = 90, bh = 7, bx = boss.x - bw / 2, by = boss.y - boss.r - 18;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = '#ff4d6d'; ctx.fillRect(bx, by, bw * Math.max(0, boss.hp / boss.maxHp), bh);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+  }
+
+  return { drawBackdrop, drawWall, drawFood, drawHazard, drawDangerZone, draw, drawBoss };
+})();
+
+
+/* === sim.js === */
+// ============================================================
+//  NEURO-PET v3 — 5-Form Evolution, Roguelike Dungeon (Boss + Relics),
+//  Wave-Escalating Survival, 12-Creature Evolution Lab & Skills
+// ============================================================
+
+const STAGES = [
+  {
+    id: 'sandbox',
+    name: '자유 훈련장',
+    desc: '데이터·방화벽·벽을 자유롭게 배치하고 코스 코드로 공유할 수 있어요.',
+    mode: 'sandbox',
+    foodCount: 11, superChance: 0.18, hazards: 4, movingHazards: 0, walls: [],
+  },
+  {
+    id: 'roguelike',
+    name: '⚔ 로그라이크',
+    desc: '학습시킨 AI로 층마다 던전을 돌파하고 유물(3택 1)을 모으세요! 5층마다 보스 등장!',
+    mode: 'roguelike',
+    foodCount: 10, superChance: 0.2, hazards: 3, movingHazards: 1, walls: [],
+  },
+  {
+    id: 'survival',
+    name: '🔥 무한 서바이벌',
+    desc: '에너지가 0이 되기 전에 데이터를 먹고, 15초마다 강해지는 웨이브에서 끝까지 살아남으세요!',
+    mode: 'survival',
+    foodCount: 9, superChance: 0.22, hazards: 4, movingHazards: 2, walls: [],
+  },
+  {
+    id: 'evo_lab',
+    name: '🧬 진화 실험실',
+    desc: '12마리가 동시에 경쟁하며 세대마다 상위 뇌가 복제·돌연변이됩니다. 1등 뇌를 메인으로 이식해 보세요!',
+    mode: 'evo_lab',
+    foodCount: 22, superChance: 0.22, hazards: 6, movingHazards: 2, walls: [],
+  },
+  {
+    id: 'stage1',
+    name: '시험 1: 탐색',
+    desc: '30초 안에 데이터 블록 9개 이상 먹기',
+    mode: 'challenge', duration: 30, goalEats: 9, maxHits: 99,
+    foodCount: 10, superChance: 0.18, hazards: 0, movingHazards: 0, walls: [],
+  },
+  {
+    id: 'stage2',
+    name: '시험 2: 회피',
+    desc: '35초 안에 데이터 10개 먹기 (충돌 3회 이하)',
+    mode: 'challenge', duration: 35, goalEats: 10, maxHits: 3,
+    foodCount: 10, superChance: 0.2, hazards: 7, movingHazards: 0, walls: [],
+  },
+  {
+    id: 'stage3',
+    name: '시험 3: 바이러스',
+    desc: '40초 안에 움직이는 바이러스를 피해 데이터 12개 먹기 (충돌 4회 이하)',
+    mode: 'challenge', duration: 40, goalEats: 12, maxHits: 4,
+    foodCount: 11, superChance: 0.25, hazards: 3, movingHazards: 4, walls: [],
+  },
+  {
+    id: 'stage4',
+    name: '시험 4: 미로',
+    desc: '45초 안에 미로 벽과 방화벽 사이에서 데이터 14개 먹기 (충돌 5회 이하)',
+    mode: 'challenge', duration: 45, goalEats: 14, maxHits: 5,
+    foodCount: 12, superChance: 0.3, hazards: 4, movingHazards: 2,
+    walls: [
+      { x: 310, y: 155, w: 24, h: 230 },
+      { x: 665, y: 265, w: 24, h: 230 },
+      { x: 420, y: 315, w: 165, h: 24 },
+    ],
+  },
+];
+
+const MAX_EVO_LEVEL = 100;
+const EVO_FORMS = [
+  { name: '원시 세포',        color: '#4ff4ff' },
+  { name: '데이터 유충',      color: '#38e8c6' },
+  { name: '신경 가오리',      color: '#7cff8a' },
+  { name: '사이버 해파리',    color: '#70a1ff' },
+  { name: '플라즈마 상어',    color: '#00d2d3' },
+  { name: '사이버 드래곤',    color: '#ffd166' },
+  { name: '퀀텀 피닉스',      color: '#ff9f43' },
+  { name: '아스트랄 리바이어던', color: '#a29bfe' },
+  { name: '차원 수호자',      color: '#ff70e6' },
+  { name: '오메가 특이점',    color: '#ffffff' },
+];
+const EVO_TIERS = EVO_FORMS; // alias for compatibility
+
+function eatsForLevel(lv) {
+  if (lv <= 1) return 0;
+  const k = lv - 1;
+  return Math.floor(3 * k + 0.62 * k * k);
+}
+function levelForEats(eats) {
+  let lv = 1;
+  while (lv < MAX_EVO_LEVEL && eats >= eatsForLevel(lv + 1)) lv++;
+  return lv;
+}
+function getEvoInfo(lv) {
+  const level = Math.max(1, Math.min(MAX_EVO_LEVEL, lv || 1));
+  const majorIdx = Math.min(9, Math.floor((level - 1) / 10));
+  const form = EVO_FORMS[majorIdx];
+  return { level, majorIdx, formName: form.name, name: `Lv.${level} ${form.name}`, color: form.color };
+}
+
+const SKILLS = [
+  { id: 'agility',    name: '민첩성',     icon: '🌀', max: 5, costs: [8, 16, 28, 45, 70],  desc: '선회력과 이동 속도가 부드럽고 민첩해집니다 (+10%/Lv)' },
+  { id: 'vision',     name: '광각 센서',   icon: '👁', max: 4, costs: [10, 22, 38, 60],     desc: '위험과 데이터를 더 멀리서 미리 감지합니다 (+35px/Lv)' },
+  { id: 'dash',       name: '⚡ 대시 해금', icon: '⚡', max: 3, costs: [15, 35, 65],         desc: '6번째 신경망 행동 [대시] 해금! AI가 스스로 가속 타이밍을 학습합니다' },
+  { id: 'magnet',     name: '데이터 자석', icon: '🧲', max: 4, costs: [12, 24, 42, 65],     desc: '가까운 데이터 블록을 부드럽게 끌어당깁니다' },
+  { id: 'metabolism', name: '대사 효율',   icon: '🔋', max: 4, costs: [10, 20, 36, 55],     desc: '서바이벌 모드에서 에너지 소모가 느려집니다 (-14%/Lv)' },
+];
+
+const ROGUELIKE_RELICS = [
+  { id: 'shield',   icon: '🛡', name: '방화벽 실드',   desc: '매 층 시작 시 충돌 1회를 막아주는 방어막 생성' },
+  { id: 'overclock',icon: '⚡', name: '과충전 코어',   desc: '이동 속도·선회력 +16% (중첩 가능)' },
+  { id: 'gravity',  icon: '🧲', name: '중력 특이점',   desc: '데이터 끌어당김 범위 +65px (중첩 가능)' },
+  { id: 'nanoheal', icon: '❤', name: '나노 수복',     desc: '최대 체력 +1 및 체력 2 즉시 회복' },
+  { id: 'shockwave',icon: '💥', name: '데이터 충격파', desc: '데이터를 먹을 때 근처 방화벽을 밀어내는 충격파 발사' },
+  { id: 'chronos',  icon: '⏱', name: '시간 왜곡',     desc: '층 제한시간 +10초, 적 이동속도 -20%' },
+  { id: 'goldalgo', icon: '✨', name: '황금 알고리즘', desc: '황금 데이터 등장 확률 2배 & NP 획득량 +100%' },
+  { id: 'eagleeye', icon: '👁', name: '초감각 시야',   desc: '센서 감지 거리 +85px (장애물 미리 회피)' },
+];
+
+const SURV_LAYOUTS = [
+  { name: '개방 구역', walls: [] },
+  { name: '쌍둥이 기둥', walls: [
+    { x: 310, y: 220, w: 26, h: 210 },
+    { x: 664, y: 220, w: 26, h: 210 },
+  ]},
+  { name: '십자 회랑', walls: [
+    { x: 488, y: 120, w: 24, h: 150 },
+    { x: 488, y: 380, w: 24, h: 150 },
+    { x: 240, y: 313, w: 170, h: 24 },
+    { x: 590, y: 313, w: 170, h: 24 },
+  ]},
+  { name: '미로 관문', walls: [
+    { x: 260, y: 130, w: 24, h: 220 },
+    { x: 716, y: 300, w: 24, h: 220 },
+    { x: 410, y: 200, w: 180, h: 24 },
+    { x: 410, y: 426, w: 180, h: 24 },
+  ]},
+  { name: '사분면 협곡', walls: [
+    { x: 200, y: 180, w: 150, h: 22 },
+    { x: 650, y: 180, w: 150, h: 22 },
+    { x: 200, y: 448, w: 150, h: 22 },
+    { x: 650, y: 448, w: 150, h: 22 },
+    { x: 488, y: 250, w: 24, h: 150 },
+  ]},
+];
+
+const ACTION_NAMES = ['직진', '좌회전', '우회전', '급좌회전', '급우회전', '⚡대시'];
+const TURN_TARGETS = [0, -0.068, 0.068, -0.148, 0.148, 0];
+const SPEED_TARGETS = [4.0, 3.65, 3.65, 2.55, 2.55, 7.2];
+const RAY_ANGLES = [-1.88, -1.25, -0.62, 0, 0.62, 1.25, 1.88];
+
+const PERSONALITIES = [
+  { id: 'balanced', name: '⚖ 균형형',    desc: '먹이와 회피를 고르게 학습합니다.', foodMult: 1.0, hazardMult: 1.0, proxMult: 1.0, approachMult: 1.0 },
+  { id: 'hunter',   name: '⚔ 사냥꾼',    desc: '데이터 보상 +40% · 공격적으로 먹이를 추격합니다.', foodMult: 1.4, hazardMult: 0.75, proxMult: 0.5, approachMult: 1.45 },
+  { id: 'survivor', name: '🛡 생존주의자', desc: '위험 회피 보상 +65% · 안전하게 살아남습니다.', foodMult: 0.9, hazardMult: 1.65, proxMult: 1.9, approachMult: 0.85 },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first10',  icon: '🐣', name: '첫 걸음',     desc: '데이터 10개 먹기',            np: 10, check: st => st.totalEats >= 10 },
+  { id: 'train1k',  icon: '🧠', name: '신경망 각성',  desc: '신경망 학습 1,000회 달성',     np: 15, check: (st, ag) => ag.trainSteps >= 1000 },
+  { id: 'dash',     icon: '⚡', name: '광속 대시',   desc: '대시 스킬 해금',              np: 15, check: st => st.skills.dash >= 1 },
+  { id: 'dragon',   icon: '🐉', name: '드래곤 진화',  desc: 'Lv.51 사이버 드래곤 도달',    np: 35, check: st => st.evoLevel >= 51 },
+  { id: 'celestial',icon: '🌌', name: '오메가 마스터', desc: 'Lv.100 오메가 특이점 달성',   np: 100, check: st => st.evoLevel >= 100 },
+  { id: 'boss5f',   icon: '⚔', name: '던전 정복자',  desc: '로그라이크 5F 보스 돌파',     np: 35, check: st => st.rogue.bestFloor >= 5 },
+  { id: 'surv60',   icon: '🔥', name: '불사신',      desc: '서바이벌 60초 이상 생존',      np: 30, check: st => st.surv.bestTime >= 60 },
+  { id: 'alltests', icon: '🎓', name: '수석 졸업',   desc: '시험 1~4 모두 통과',          np: 40, check: st => ['stage1','stage2','stage3','stage4'].every(id => st.clearedStages[id]) },
+];
+
+const MISSION_POOL = [
+  { type: 'eat',     label: n => `데이터 ${n}개 먹기`,          targets: [10, 18, 30], reward: [10, 16, 24] },
+  { type: 'praise',  label: n => `AI 칭찬하기 (${n}회)`,         targets: [3, 5],       reward: [8, 12] },
+  { type: 'nohit',   label: n => `충돌 없이 ${n}초 버티기`,      targets: [12, 20, 30], reward: [12, 18, 26] },
+  { type: 'train',   label: n => `신경망 학습 ${n}회 추가`,      targets: [300, 600],   reward: [12, 20] },
+  { type: 'floor',   label: n => `로그라이크 ${n}층 돌파하기`,    targets: [1, 2, 3],    reward: [14, 22, 32] },
+];
+
+const SAVE_KEY = 'rlCreatureBrain_v7';
+const LEGACY_SAVE_KEYS = ['rlCreatureBrain_v6', 'rlCreatureBrain_v5', 'rlCreatureBrain_v2'];
+const BASE_OBS = 20;
+
+const Sim = (() => {
+  const WORLD_W = 1000, WORLD_H = 650;
+  const agent = new DQNAgent(BASE_OBS * 2, 6);
+
+  const state = {
+    stageId: 'sandbox',
+    speed: 1,
+    showRays: true,
+    tool: 'food',
+    tick: 0,
+
+    creature: null,
+
+    // Evolution Lab
+    evoPop: [],
+    evoGen: 1,
+    evoGenTicks: 0,
+    evoGenDuration: 18 * 60,
+    evoBestFitness: 0,
+    evoChampionMLP: null,
+    evoLabDiff: 1,
+    evoLabMapName: '개방 구역',
+
+    // Arena entities
+    foods: [],
+    hazards: [],
+    walls: [],
+    ghostWalls: [],
+    ghostTimer: 0,
+    dangerZones: [],
+    boss: null,
+    beams: [], // data laser beams hitting boss
+    particles: [],
+    floaters: [],
+    rings: [],
+
+    // Lifetime & progression
+    petName: 'NEURO-01',
+    personality: 'balanced',
+    achievements: {},
+    missions: [],
+    noHitSec: 0,
+    snackCd: 0,
+    np: 0,
+    skills: { agility: 0, vision: 0, dash: 0, magnet: 0, metabolism: 0 },
+    totalEats: 0,
+    totalHits: 0,
+    totalPraises: 0,
+    totalScolds: 0,
+    evoLevel: 1,
+    evoTier: 0,
+    clearedStages: {},
+
+    // Roguelike Dungeon state
+    rogue: {
+      active: false,
+      pausedForRelic: false,
+      over: false,
+      floor: 1,
+      hp: 4,
+      maxHp: 4,
+      shield: 0,
+      eats: 0,
+      goal: 8,
+      timeLeft: 32,
+      relics: [], // array of relic ids
+      runNp: 0,
+      bestFloor: 0,
+    },
+
+    // Wave-Escalating Survival state
+    surv: {
+      time: 0,
+      bestTime: 0,
+      wave: 1,
+      bestWave: 1,
+      score: 0,
+      bestScore: 0,
+      over: false,
+      waveTimer: 0,
+    },
+
+    // Learning curve
+    windowReward: 0, windowEats: 0, windowHits: 0, windowTicks: 0,
+    history: [],
+
+    challenge: { active: false, timeLeft: 0, eats: 0, hits: 0, result: null },
+
+    decisionStep: 0,
+    accumReward: 0,
+  };
+
+  const listeners = {};
+  const emit = (ev, payload) => (listeners[ev] || []).forEach(fn => fn(payload));
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- Relic & Skill Effective Stats ----------
+  function relicCount(id) {
+    if (!state.rogue.active) return 0;
+    let n = 0;
+    for (const r of state.rogue.relics) if (r === id) n++;
+    return n;
+  }
+  function rayLen() { return 240 + state.skills.vision * 35 + relicCount('eagleeye') * 85; }
+  function agilityMult() { return (1 + state.skills.agility * 0.10) * (1 + relicCount('overclock') * 0.16); }
+  function allowedActions() { return state.skills.dash > 0 ? 6 : 5; }
+  function dashCooldownTicks() { return Math.max(22, 56 - (state.skills.dash - 1) * 14); }
+  function magnetRadius() {
+    const base = state.skills.magnet > 0 ? 34 + state.skills.magnet * 20 : 0;
+    return base + relicCount('gravity') * 65;
+  }
+  function energyDrainRate() {
+    return (0.052 + (state.surv.wave - 1) * 0.008) * Math.pow(0.86, state.skills.metabolism);
+  }
+  function evoProgress() {
+    const lv = state.evoLevel;
+    if (lv >= MAX_EVO_LEVEL) return { pct: 100, label: 'Lv.100 MAX', cur: state.totalEats, target: eatsForLevel(MAX_EVO_LEVEL) };
+    const curReq = eatsForLevel(lv);
+    const nextReq = eatsForLevel(lv + 1);
+    const span = Math.max(1, nextReq - curReq);
+    const done = Math.max(0, state.totalEats - curReq);
+    return {
+      pct: Math.min(100, Math.round((done / span) * 100)),
+      label: `${state.totalEats}/${nextReq}`,
+      cur: state.totalEats,
+      target: nextReq,
+    };
+  }
+
+  // ---------- Personality, IQ, Missions, Achievements, Snack ----------
+  function getPersonality() {
+    return PERSONALITIES.find(p => p.id === state.personality) || PERSONALITIES[0];
+  }
+  function setPersonality(id) {
+    if (!PERSONALITIES.some(p => p.id === id)) return;
+    state.personality = id;
+    saveBrain();
+    emit('raising');
+  }
+  function setPetName(name) {
+    const clean = String(name || '').trim().slice(0, 14);
+    if (!clean) return;
+    state.petName = clean;
+    saveBrain();
+    emit('raising');
+  }
+  function dropGoldenSnack() {
+    if (state.snackCd > 0) return false;
+    const c = state.creature;
+    const tx = clamp(c.x + Math.cos(c.angle) * 105, 30, WORLD_W - 30);
+    const ty = clamp(c.y + Math.sin(c.angle) * 105, 30, WORLD_H - 30);
+    spawnFood(tx, ty, true);
+    addRing(tx, ty, '#ffd166', 48);
+    addBurst(tx, ty, '#ffd166', 12, 3);
+    addFloater(tx, ty - 14, '🍬 황금 간식!', '#ffd166');
+    state.snackCd = 360; // 6 seconds at 1x
+    Sound.eatSuper();
+    return true;
+  }
+
+  function computeIQ() {
+    const totalEvents = state.totalEats + state.totalHits;
+    const avoidance = totalEvents > 0 ? Math.round((state.totalEats / totalEvents) * 100) : 50;
+    const recentHist = state.history.slice(-6);
+    const avgReward = recentHist.length ? recentHist.reduce((s, h) => s + h.reward, 0) / recentHist.length : 0;
+    const clearedCnt = Object.values(state.clearedStages).filter(Boolean).length;
+    const raw =
+      50
+      + Math.min(35, Math.floor(agent.trainSteps / 140))
+      + Math.min(25, Math.max(0, Math.round((avoidance - 50) * 0.55)))
+      + Math.min(20, Math.max(0, Math.round(avgReward * 1.4)))
+      + Math.min(20, state.rogue.bestFloor * 3)
+      + Math.min(15, Math.floor(state.surv.bestTime / 6))
+      + clearedCnt * 5;
+    const iq = clamp(raw, 45, 200);
+    const grade = iq >= 170 ? 'S+' : iq >= 145 ? 'S' : iq >= 125 ? 'A' : iq >= 105 ? 'B' : iq >= 85 ? 'C' : iq >= 68 ? 'D' : 'F';
+    return { iq, grade, avoidance, avgReward: +avgReward.toFixed(1) };
+  }
+
+  function rollMission(existingTypes = []) {
+    const pool = MISSION_POOL.filter(m => !existingTypes.includes(m.type));
+    const tpl = (pool.length ? pool : MISSION_POOL)[Math.floor(Math.random() * (pool.length || MISSION_POOL.length))];
+    const tier = Math.floor(Math.random() * tpl.targets.length);
+    return {
+      id: Math.random().toString(36).slice(2, 8),
+      type: tpl.type,
+      target: tpl.targets[tier],
+      reward: tpl.reward[tier],
+      progress: 0,
+      label: tpl.label(tpl.targets[tier]),
+    };
+  }
+  function ensureMissions() {
+    if (!Array.isArray(state.missions)) state.missions = [];
+    while (state.missions.length < 3) {
+      state.missions.push(rollMission(state.missions.map(m => m.type)));
+    }
+  }
+  function progressMissions(type, delta, isAbsolute = false) {
+    ensureMissions();
+    let changed = false;
+    for (let i = 0; i < state.missions.length; i++) {
+      const m = state.missions[i];
+      if (m.type !== type) continue;
+      m.progress = isAbsolute ? Math.max(m.progress, delta) : m.progress + delta;
+      changed = true;
+      if (m.progress >= m.target) {
+        state.np += m.reward;
+        const doneLabel = m.label;
+        const doneReward = m.reward;
+        state.missions[i] = rollMission(state.missions.map(x => x.type));
+        Sound.evolve();
+        emit('missionClear', { label: doneLabel, reward: doneReward });
+      }
+    }
+    if (changed) emit('raising');
+  }
+
+  function checkAchievements() {
+    let unlockedAny = false;
+    for (const a of ACHIEVEMENTS) {
+      if (state.achievements[a.id]) continue;
+      if (a.check(state, agent)) {
+        state.achievements[a.id] = true;
+        state.np += a.np;
+        unlockedAny = true;
+        Sound.clear();
+        emit('achievement', a);
+      }
+    }
+    if (unlockedAny) { saveBrain(); emit('raising'); }
+  }
+
+  function makeCreature(x, y, mlp = null, color = null) {
+    return {
+      x, y,
+      angle: rand(0, Math.PI * 2),
+      angVel: 0, curSpeed: 3.0, r: 14,
+      trail: [], mood: 0, moodTimer: 0,
+      lastState: new Float32Array(BASE_OBS * 2),
+      obsRing: [new Float32Array(BASE_OBS), new Float32Array(BASE_OBS), new Float32Array(BASE_OBS)],
+      obsPtr: 0,
+      obsInit: false,
+      lastAction: 0, prevFoodDist: 300,
+      rays: [], invuln: 26, tailPhase: rand(0, 6),
+      dashTimer: 0, dashCd: 0, energy: 100, alive: true,
+      mlp, color, eats: 0, hits: 0, fitness: 0, isChampion: false,
+    };
+  }
+  state.creature = makeCreature(WORLD_W * 0.5, WORLD_H * 0.5);
+
+  function buySkill(skillId) {
+    const sk = SKILLS.find(s => s.id === skillId);
+    if (!sk) return false;
+    const lv = state.skills[skillId] || 0;
+    if (lv >= sk.max) return false;
+    const cost = sk.costs[lv];
+    if (state.np < cost) return false;
+    state.np -= cost;
+    state.skills[skillId] = lv + 1;
+    if (skillId === 'dash' && lv === 0 && agent.manualEpsilon === null) {
+      agent.epsilon = Math.max(agent.epsilon, 0.25);
+    }
+    saveBrain(); Sound.evolve();
+    emit('skills'); emit('stats');
+    return true;
+  }
+
+  // ---------- Helpers ----------
+  function pointInWall(x, y, pad = 16) {
+    for (const w of state.walls) {
+      if (x >= w.x - pad && x <= w.x + w.w + pad && y >= w.y - pad && y <= w.y + w.h + pad) return true;
+    }
+    return false;
+  }
+
+  function findFreePos(pad = 44, avoidDist = 85) {
+    const c = state.creature;
+    for (let i = 0; i < 65; i++) {
+      const x = rand(pad, WORLD_W - pad), y = rand(pad, WORLD_H - pad);
+      if (pointInWall(x, y, 22)) continue;
+      if (c && Math.hypot(x - c.x, y - c.y) < avoidDist) continue;
+      if (state.boss && Math.hypot(x - state.boss.x, y - state.boss.y) < state.boss.r + 50) continue;
+      let ok = true;
+      for (const h of state.hazards) if (Math.hypot(x - h.x, y - h.y) < h.r + 26) { ok = false; break; }
+      if (ok) return { x, y };
+    }
+    return { x: rand(pad, WORLD_W - pad), y: rand(pad, WORLD_H - pad) };
+  }
+
+  function spawnFood(x, y, superFood = null) {
+    const stage = getStage();
+    const pos = (x !== undefined && y !== undefined) ? { x, y } : findFreePos(36, 65);
+    const goldBoost = relicCount('goldalgo') > 0 ? 2 : 1;
+    const isSuper = superFood !== null ? superFood : Math.random() < Math.min(0.65, (stage.superChance || 0.18) * goldBoost);
+    state.foods.push({
+      x: clamp(pos.x, 22, WORLD_W - 22),
+      y: clamp(pos.y, 22, WORLD_H - 22),
+      r: isSuper ? 12 : 9, isSuper, pulse: rand(0, Math.PI * 2),
+    });
+  }
+
+  function spawnHazard(x, y, moving = false, spdMult = 1.0) {
+    const pos = (x !== undefined && y !== undefined) ? { x, y } : findFreePos(55, 115);
+    const ang = rand(0, Math.PI * 2);
+    const slow = Math.pow(0.8, relicCount('chronos'));
+    const spd = moving ? rand(1.15, 1.8) * spdMult * slow : 0;
+    state.hazards.push({
+      x: clamp(pos.x, 28, WORLD_W - 28),
+      y: clamp(pos.y, 28, WORLD_H - 28),
+      r: moving ? 15 : 17,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      moving, rot: rand(0, Math.PI * 2),
+    });
+  }
+
+  function spawnWallBlock(x, y) {
+    const w = 68, h = 22;
+    state.walls.push({ x: Math.round(clamp(x - w / 2, 16, WORLD_W - w - 16)), y: Math.round(clamp(y - h / 2, 16, WORLD_H - h - 16)), w, h });
+  }
+
+  function getStage() { return STAGES.find(s => s.id === state.stageId) || STAGES[0]; }
+
+  // ---------- Roguelike Dungeon Floor Builder ----------
+  function startRoguelikeRun() {
+    state.rogue.active = true;
+    state.rogue.pausedForRelic = false;
+    state.rogue.over = false;
+    state.rogue.floor = 1;
+    state.rogue.maxHp = 4;
+    state.rogue.hp = 4;
+    state.rogue.relics = [];
+    state.rogue.runNp = 0;
+    setupRoguelikeFloor(1);
+  }
+
+  function setupRoguelikeFloor(floor) {
+    state.rogue.floor = floor;
+    state.rogue.pausedForRelic = false;
+    state.rogue.eats = 0;
+    state.rogue.shield = relicCount('shield');
+    state.rogue.timeLeft = 32 + Math.min(18, floor * 2) + relicCount('chronos') * 10;
+
+    state.walls = [];
+    state.foods = [];
+    state.hazards = [];
+    state.beams = [];
+    state.boss = null;
+
+    const isBoss = floor % 5 === 0;
+
+    // Procedural dungeon walls on non-boss floors >= 2
+    if (!isBoss && floor >= 2) {
+      const pattern = floor % 3;
+      if (pattern === 0) {
+        state.walls.push({ x: 320, y: 140, w: 22, h: 170 }, { x: 658, y: 340, w: 22, h: 170 });
+      } else if (pattern === 1) {
+        state.walls.push({ x: 410, y: 200, w: 180, h: 22 }, { x: 410, y: 428, w: 180, h: 22 });
+      } else {
+        state.walls.push({ x: 250, y: 310, w: 140, h: 22 }, { x: 610, y: 310, w: 140, h: 22 });
+      }
+    }
+
+    // Place creature safely
+    const c = makeCreature(140, WORLD_H * 0.5);
+    state.creature = c;
+
+    if (isBoss) {
+      const bossHp = 8 + Math.floor(floor / 5) * 4;
+      state.rogue.goal = bossHp;
+      const slow = Math.pow(0.8, relicCount('chronos'));
+      state.boss = {
+        x: WORLD_W * 0.65, y: WORLD_H * 0.5,
+        vx: 1.45 * slow, vy: 1.15 * slow,
+        r: 42, hp: bossHp, maxHp: bossHp,
+        rot: 0, hitFlash: 0,
+      };
+      const extraM = Math.min(4, 1 + Math.floor(floor / 5));
+      for (let i = 0; i < extraM; i++) spawnHazard(undefined, undefined, true, 1.0);
+      for (let i = 0; i < 10; i++) spawnFood();
+      addFloater(WORLD_W / 2, 110, `⚠ BOSS FLOOR ${floor}F! 데이터를 먹어 보스를 파괴하세요!`, '#ff4d6d');
+    } else {
+      state.rogue.goal = 6 + floor * 2;
+      const staticCount = Math.min(7, 2 + Math.floor(floor * 0.8));
+      const movingCount = Math.min(6, Math.floor(floor * 0.65));
+      for (let i = 0; i < staticCount; i++) spawnHazard(undefined, undefined, false);
+      for (let i = 0; i < movingCount; i++) spawnHazard(undefined, undefined, true, 0.9 + floor * 0.05);
+      for (let i = 0; i < 10; i++) spawnFood();
+      addFloater(WORLD_W / 2, 110, `⚔ DUNGEON ${floor}F — 데이터 ${state.rogue.goal}개 수집!`, '#4ff4ff');
+    }
+
+    const s0 = senseFor(c);
+    c.lastState.set(s0);
+    c.lastAction = agent.act(s0, allowedActions());
+    c.prevFoodDist = nearestFoodFor(c).dist;
+    emit('stats');
+  }
+
+  function offerRelicChoices() {
+    state.rogue.pausedForRelic = true;
+    const rewardNp = (8 + state.rogue.floor * 4) * (relicCount('goldalgo') > 0 ? 2 : 1);
+    state.np += rewardNp;
+    state.rogue.runNp += rewardNp;
+    if (state.rogue.floor > state.rogue.bestFloor) state.rogue.bestFloor = state.rogue.floor;
+    saveBrain();
+    Sound.clear();
+
+    // Pick 3 unique random relics
+    const pool = [...ROGUELIKE_RELICS];
+    const choices = [];
+    for (let i = 0; i < 3 && pool.length; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      choices.push(pool.splice(idx, 1)[0]);
+    }
+    emit('roguelikeRelic', { floor: state.rogue.floor, rewardNp, choices });
+  }
+
+  function pickRelic(relicId) {
+    if (!state.rogue.active || !state.rogue.pausedForRelic) return;
+    state.rogue.relics.push(relicId);
+    if (relicId === 'nanoheal') {
+      state.rogue.maxHp++;
+      state.rogue.hp = Math.min(state.rogue.maxHp, state.rogue.hp + 2);
+    }
+    Sound.evolve();
+    setupRoguelikeFloor(state.rogue.floor + 1);
+  }
+
+  // ---------- Evolution Lab (Curriculum Learning: Obstacles & Maps Escalate!) ----------
+  const EVO_COLORS = ['#4ff4ff', '#7cff8a', '#ffd166', '#ff70e6', '#70a1ff', '#ffa502', '#2ed573', '#eccc68', '#a29bfe', '#55efc4', '#fd79a8', '#74b9ff'];
+
+  function applyEvoCurriculum(gen) {
+    const diff = Math.min(10, Math.floor((gen - 1) / 2) + 1);
+    const layout = SURV_LAYOUTS[(diff - 1) % SURV_LAYOUTS.length];
+    state.evoLabDiff = diff;
+    state.evoLabMapName = layout.name;
+    state.walls = layout.walls.map(w => ({ ...w }));
+    state.hazards = [];
+    state.dangerZones = [];
+
+    const staticCount = Math.min(8, 3 + Math.floor(diff * 0.7));
+    const movingCount = Math.min(10, 2 + gen);
+    const spdMult = 1 + Math.min(0.8, (gen - 1) * 0.06);
+    for (let i = 0; i < staticCount; i++) spawnHazard(undefined, undefined, false);
+    for (let i = 0; i < movingCount; i++) spawnHazard(undefined, undefined, true, spdMult);
+
+    const stage = getStage();
+    while (state.foods.length < stage.foodCount) spawnFood();
+    addFloater(WORLD_W / 2, 108, `🧬 Gen ${gen} · 난이도 Lv.${diff} [${layout.name}] · 장애물 ${staticCount + movingCount}개`, '#7cff8a');
+  }
+
+  function initEvoPopulation(seedFromMain = true) {
+    state.evoPop = []; state.evoGen = 1; state.evoGenTicks = 0;
+    applyEvoCurriculum(1);
+    const baseNet = seedFromMain ? agent.net : null;
+    for (let i = 0; i < 12; i++) {
+      const pos = findFreePos(60, 0);
+      const mlp = (baseNet && i === 0) ? (() => { const m = new MLP(agent.sizes); m.copyFrom(baseNet, 1); return m; })()
+                : (baseNet && i < 8) ? baseNet.cloneMutated(0.14, 0.20)
+                : new MLP(agent.sizes);
+      const cr = makeCreature(pos.x, pos.y, mlp, EVO_COLORS[i % EVO_COLORS.length]);
+      cr.lastState.set(senseFor(cr, false));
+      state.evoPop.push(cr);
+    }
+    emit('evoGen');
+  }
+
+  function nextEvoGeneration() {
+    state.evoPop.sort((a, b) => b.fitness - a.fitness);
+    const champ = state.evoPop[0];
+    if (champ && champ.fitness > state.evoBestFitness) state.evoBestFitness = Math.round(champ.fitness);
+    if (champ) { state.evoChampionMLP = new MLP(agent.sizes); state.evoChampionMLP.copyFrom(champ.mlp, 1.0); }
+    const elites = state.evoPop.slice(0, 3);
+    state.evoGen++; state.evoGenTicks = 0;
+    applyEvoCurriculum(state.evoGen);
+
+    const nextPop = [];
+    for (let i = 0; i < 12; i++) {
+      const pos = findFreePos(60, 0);
+      let mlp;
+      if (i < 2) { mlp = new MLP(agent.sizes); mlp.copyFrom(elites[i].mlp, 1.0); }
+      else if (i < 10) mlp = elites[i % elites.length].mlp.cloneMutated(0.12, i < 6 ? 0.12 : 0.24);
+      else mlp = new MLP(agent.sizes);
+      const cr = makeCreature(pos.x, pos.y, mlp, EVO_COLORS[i % EVO_COLORS.length]);
+      cr.isChampion = i === 0;
+      cr.lastState.set(senseFor(cr, false));
+      nextPop.push(cr);
+    }
+    state.evoPop = nextPop;
+    Sound.eatSuper(); emit('evoGen');
+  }
+
+  function adoptChampionBrain() {
+    let best = state.evoChampionMLP;
+    if (state.evoPop.length) {
+      const sorted = [...state.evoPop].sort((a, b) => b.fitness - a.fitness);
+      if (sorted[0]) best = sorted[0].mlp;
+    }
+    if (!best) return false;
+    agent.loadMLP(best); saveBrain(); Sound.clear(); emit('stats');
+    return true;
+  }
+
+  // ---------- Stage Loader ----------
+  function loadStage(stageId, customCourse = null) {
+    state.stageId = stageId;
+    const stage = getStage();
+    state.rogue.active = false;
+    state.rogue.pausedForRelic = false;
+    state.rogue.over = false;
+    state.boss = null;
+    state.beams = [];
+    state.ghostWalls = []; state.ghostTimer = 0; state.dangerZones = [];
+    state.particles = []; state.floaters = []; state.rings = [];
+
+    if (stage.mode === 'roguelike') {
+      startRoguelikeRun();
+      emit('stageChanged', stage);
+      return;
+    }
+
+    state.walls = customCourse ? customCourse.walls.map(w => ({ ...w })) : stage.walls.map(w => ({ ...w }));
+    state.foods = []; state.hazards = [];
+
+    const c = makeCreature(WORLD_W * 0.5, WORLD_H * 0.5);
+    if (pointInWall(c.x, c.y, 26)) { c.x = 120; c.y = WORLD_H * 0.5; }
+    state.creature = c;
+
+    if (customCourse) {
+      customCourse.hazards.forEach(h => spawnHazard(h.x, h.y, !!h.m));
+      customCourse.foods.forEach(f => spawnFood(f.x, f.y, !!f.s));
+    } else {
+      for (let i = 0; i < stage.hazards; i++) spawnHazard(undefined, undefined, false);
+      for (let i = 0; i < stage.movingHazards; i++) spawnHazard(undefined, undefined, true);
+      for (let i = 0; i < stage.foodCount; i++) spawnFood();
+    }
+
+    state.challenge = { active: stage.mode === 'challenge', timeLeft: stage.duration || 0, eats: 0, hits: 0, result: null };
+    state.surv.time = 0; state.surv.wave = 1; state.surv.score = 0; state.surv.over = false; state.surv.waveTimer = 0;
+
+    if (stage.mode === 'evo_lab') {
+      initEvoPopulation(true);
+    } else {
+      state.evoPop = [];
+      const s0 = senseFor(c);
+      c.lastState.set(s0);
+      c.lastAction = agent.act(s0, allowedActions());
+      c.prevFoodDist = nearestFoodFor(c).dist;
+    }
+    state.decisionStep = 0; state.accumReward = 0;
+    emit('stageChanged', stage); emit('stats');
+  }
+
+  // ---------- Course Share Code ----------
+  function exportCourseCode() {
+    const payload = {
+      v: 1,
+      w: state.walls.map(w => [Math.round(w.x), Math.round(w.y), Math.round(w.w), Math.round(w.h)]),
+      h: state.hazards.map(h => [Math.round(h.x), Math.round(h.y), h.moving ? 1 : 0]),
+      f: state.foods.map(f => [Math.round(f.x), Math.round(f.y), f.isSuper ? 1 : 0]),
+    };
+    return 'NP1-' + btoa(JSON.stringify(payload));
+  }
+  function importCourseCode(code) {
+    try {
+      const clean = code.trim();
+      if (!clean.startsWith('NP1-')) return false;
+      const obj = JSON.parse(atob(clean.slice(4)));
+      if (!obj || !Array.isArray(obj.w) || !Array.isArray(obj.h) || !Array.isArray(obj.f)) return false;
+      loadStage('sandbox', {
+        walls: obj.w.slice(0, 40).map(a => ({ x: clamp(+a[0], 0, WORLD_W - 20), y: clamp(+a[1], 0, WORLD_H - 20), w: clamp(+a[2], 12, 300), h: clamp(+a[3], 12, 300) })),
+        hazards: obj.h.slice(0, 40).map(a => ({ x: clamp(+a[0], 24, WORLD_W - 24), y: clamp(+a[1], 24, WORLD_H - 24), m: !!a[2] })),
+        foods: obj.f.slice(0, 50).map(a => ({ x: clamp(+a[0], 20, WORLD_W - 20), y: clamp(+a[1], 20, WORLD_H - 20), s: !!a[2] })),
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---------- 18-Input Sensors ----------
+  function rayCircleDist(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = fx * dx + fy * dy;
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - c;
+    if (disc < 0) return Infinity;
+    const t = -b - Math.sqrt(disc);
+    return t >= 0 ? t : Infinity;
+  }
+  function rayRectDist(ox, oy, dx, dy, rx, ry, rw, rh, maxLen) {
+    let tmin = 0, tmax = maxLen;
+    if (Math.abs(dx) < 1e-6) { if (ox < rx || ox > rx + rw) return Infinity; }
+    else { let t1 = (rx - ox) / dx, t2 = (rx + rw - ox) / dx; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); if (tmin > tmax) return Infinity; }
+    if (Math.abs(dy) < 1e-6) { if (oy < ry || oy > ry + rh) return Infinity; }
+    else { let t1 = (ry - oy) / dy, t2 = (ry + rh - oy) / dy; if (t1 > t2) [t1, t2] = [t2, t1]; tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2); if (tmin > tmax) return Infinity; }
+    return tmin > 0 ? tmin : Infinity;
+  }
+  function nearestFoodFor(c) {
+    let best = null, bestD = Infinity;
+    for (const f of state.foods) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bestD) { bestD = d; best = f; } }
+    return { food: best, dist: best ? bestD : 300 };
+  }
+  function nearestDangerFor(c) {
+    let bestX = 0, bestY = 0, bestVx = 0, bestVy = 0, bestD = Infinity;
+    if (c.x < bestD) { bestD = c.x; bestX = 0; bestY = c.y; }
+    if (WORLD_W - c.x < bestD) { bestD = WORLD_W - c.x; bestX = WORLD_W; bestY = c.y; }
+    if (c.y < bestD) { bestD = c.y; bestX = c.x; bestY = 0; }
+    if (WORLD_H - c.y < bestD) { bestD = WORLD_H - c.y; bestX = c.x; bestY = WORLD_H; }
+    for (const w of state.walls) {
+      const nx = clamp(c.x, w.x, w.x + w.w), ny = clamp(c.y, w.y, w.y + w.h);
+      const d = Math.hypot(c.x - nx, c.y - ny);
+      if (d < bestD) { bestD = d; bestX = nx; bestY = ny; bestVx = 0; bestVy = 0; }
+    }
+    for (const h of state.hazards) {
+      const d = Math.max(0, Math.hypot(h.x - c.x, h.y - c.y) - h.r);
+      if (d < bestD) { bestD = d; bestX = h.x; bestY = h.y; bestVx = h.vx || 0; bestVy = h.vy || 0; }
+    }
+    if (state.boss && state.boss.hp > 0) {
+      const d = Math.max(0, Math.hypot(state.boss.x - c.x, state.boss.y - c.y) - state.boss.r);
+      if (d < bestD) { bestD = d; bestX = state.boss.x; bestY = state.boss.y; bestVx = state.boss.vx; bestVy = state.boss.vy; }
+    }
+    return { x: bestX, y: bestY, vx: bestVx, vy: bestVy, dist: bestD };
+  }
+
+  function senseFor(c, recordRays = true) {
+    const cur = new Float32Array(BASE_OBS);
+    const maxLen = rayLen();
+    if (recordRays) c.rays = [];
+
+    for (let i = 0; i < RAY_ANGLES.length; i++) {
+      const ang = c.angle + RAY_ANGLES[i];
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      let dangerD = maxLen;
+      if (dx > 1e-5) dangerD = Math.min(dangerD, (WORLD_W - c.x) / dx);
+      if (dx < -1e-5) dangerD = Math.min(dangerD, -c.x / dx);
+      if (dy > 1e-5) dangerD = Math.min(dangerD, (WORLD_H - c.y) / dy);
+      if (dy < -1e-5) dangerD = Math.min(dangerD, -c.y / dy);
+      for (const w of state.walls) { const d = rayRectDist(c.x, c.y, dx, dy, w.x, w.y, w.w, w.h, maxLen); if (d < dangerD) dangerD = d; }
+      for (const h of state.hazards) { const d = rayCircleDist(c.x, c.y, dx, dy, h.x, h.y, h.r + 5); if (d < dangerD) dangerD = d; }
+      if (state.boss && state.boss.hp > 0) { const d = rayCircleDist(c.x, c.y, dx, dy, state.boss.x, state.boss.y, state.boss.r + 6); if (d < dangerD) dangerD = d; }
+
+      let foodD = maxLen;
+      for (const f of state.foods) { const d = rayCircleDist(c.x, c.y, dx, dy, f.x, f.y, f.r + 7); if (d < foodD && d < dangerD) foodD = d; }
+
+      cur[i] = foodD < maxLen ? Math.pow(1 - foodD / maxLen, 1.35) : 0;
+      cur[7 + i] = dangerD < maxLen ? Math.pow(1 - dangerD / maxLen, 1.75) : 0;
+
+      if (recordRays) {
+        let hitType = 'none', hitDist = maxLen;
+        if (foodD < dangerD && foodD < maxLen) { hitType = 'food'; hitDist = foodD; }
+        else if (dangerD < maxLen) { hitType = 'danger'; hitDist = dangerD; }
+        c.rays.push({ dx, dy, hitType, hitDist });
+      }
+    }
+
+    // 14..15: Nearest food compass
+    const nf = nearestFoodFor(c);
+    if (nf.food) { const rel = Math.atan2(nf.food.y - c.y, nf.food.x - c.x) - c.angle; cur[14] = Math.sin(rel); cur[15] = Math.cos(rel); }
+
+    // 16..17: Nearest danger flank compass
+    const nd = nearestDangerFor(c);
+    const dangerProx = Math.max(0, 1 - nd.dist / 150);
+    if (dangerProx > 0.01) {
+      const relD = Math.atan2(nd.y - c.y, nd.x - c.x) - c.angle;
+      cur[16] = Math.sin(relD) * dangerProx;
+      cur[17] = Math.cos(relD) * dangerProx;
+    }
+
+    // 18..19: Nearest moving enemy (virus/boss) velocity vector in creature's local frame
+    let mDist = Infinity, mVx = 0, mVy = 0;
+    for (const h of state.hazards) {
+      if (!h.moving) continue;
+      const d = Math.max(0, Math.hypot(h.x - c.x, h.y - c.y) - h.r);
+      if (d < mDist) { mDist = d; mVx = h.vx; mVy = h.vy; }
+    }
+    if (state.boss && state.boss.hp > 0) {
+      const d = Math.max(0, Math.hypot(state.boss.x - c.x, state.boss.y - c.y) - state.boss.r);
+      if (d < mDist) { mDist = d; mVx = state.boss.vx; mVy = state.boss.vy; }
+    }
+    const velProx = Math.max(0, 1 - mDist / 260);
+    if (velProx > 0.01) {
+      const ca = Math.cos(-c.angle), sa = Math.sin(-c.angle);
+      const localFwd = (mVx * ca - mVy * sa) / 2.5;
+      const localSide = (mVx * sa + mVy * ca) / 2.5;
+      cur[18] = clamp(localSide, -1, 1) * velProx;
+      cur[19] = clamp(localFwd, -1, 1) * velProx;
+    }
+
+    // 2-Frame Temporal Memory Stack: [obs(t), obs(t-2)]
+    if (!c.obsInit) {
+      for (let k = 0; k < 3; k++) c.obsRing[k].set(cur);
+      c.obsInit = true;
+    }
+    const prevIdx = (c.obsPtr + 1) % 3; // 2 steps ago (~0.13s memory)
+    const stacked = new Float32Array(BASE_OBS * 2);
+    stacked.set(cur, 0);
+    stacked.set(c.obsRing[prevIdx], BASE_OBS);
+
+    c.obsRing[c.obsPtr].set(cur);
+    c.obsPtr = (c.obsPtr + 1) % 3;
+    return stacked;
+  }
+
+  // ---------- FX ----------
+  function addBurst(x, y, color, count = 10, speed = 3.5) {
+    if (state.speed >= 8 && state.particles.length > 55) return;
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2), sp = rand(0.8, speed);
+      state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: rand(0.028, 0.055), size: rand(2.5, 5), color });
+    }
+  }
+  function addFloater(x, y, text, color) {
+    if (state.speed >= 8 && state.floaters.length > 8) return;
+    state.floaters.push({ x, y, text, color, life: 1, vy: -1.1 });
+  }
+  function addRing(x, y, color, maxR = 65) { state.rings.push({ x, y, r: 10, maxR, color, life: 1 }); }
+
+  function checkEvolution() {
+    const newLv = levelForEats(state.totalEats);
+    if (newLv > state.evoLevel) {
+      const oldMajor = Math.floor((state.evoLevel - 1) / 10);
+      state.evoLevel = newLv;
+      const info = getEvoInfo(newLv);
+      state.evoTier = info.majorIdx;
+      const c = state.creature;
+      const isMajorForm = info.majorIdx > oldMajor || newLv === 100;
+      addRing(c.x, c.y, info.color, isMajorForm ? 140 : 85);
+      addBurst(c.x, c.y, info.color, isMajorForm ? 32 : 14, isMajorForm ? 5.5 : 3.5);
+      addFloater(c.x, c.y - 26, isMajorForm ? `✨ 대진화! ${info.name}` : `▲ LEVEL UP! Lv.${newLv}`, info.color);
+      Sound.evolve();
+      saveBrain();
+      if (isMajorForm) emit('evolved', info);
+    }
+  }
+
+  // ---------- Trainer Actions ----------
+  function praise() {
+    if (getStage().mode === 'evo_lab') return;
+    const c = state.creature;
+    agent.injectHumanReward(3.5, 14);
+    state.totalPraises++; state.windowReward += 3.5;
+    progressMissions('praise', 1);
+    c.mood = 1; c.moodTimer = 45;
+    addRing(c.x, c.y, '#4ff4ff', 75); addBurst(c.x, c.y, '#4ff4ff', 14, 3.2);
+    addFloater(c.x, c.y - 22, '칭찬 +3.5 ♥', '#4ff4ff');
+    Sound.praise(); emit('stats');
+  }
+  function scold() {
+    if (getStage().mode === 'evo_lab') return;
+    const c = state.creature;
+    agent.injectHumanReward(-4.0, 14);
+    state.totalScolds++; state.windowReward -= 4.0;
+    c.mood = -1; c.moodTimer = 45;
+    addRing(c.x, c.y, '#ff4d6d', 75); addBurst(c.x, c.y, '#ff4d6d', 14, 3.2);
+    addFloater(c.x, c.y - 22, '훈육 -4.0 !', '#ff4d6d');
+    Sound.scold(); emit('stats');
+  }
+  function handleArenaClick(wx, wy, rightClick = false) {
+    if (rightClick) { scold(); return; }
+    if (getStage().mode !== 'sandbox') return;
+    if (state.tool === 'food') { if (!pointInWall(wx, wy, 10)) { spawnFood(wx, wy, false); addRing(wx, wy, '#4ff4ff', 32); Sound.click(); } }
+    else if (state.tool === 'hazard') { if (!pointInWall(wx, wy, 14) && Math.hypot(wx - state.creature.x, wy - state.creature.y) > 36) { spawnHazard(wx, wy, false); addRing(wx, wy, '#ff4d6d', 36); Sound.click(); } }
+    else if (state.tool === 'wall') { if (Math.hypot(wx - state.creature.x, wy - state.creature.y) > 48) { spawnWallBlock(wx, wy); addRing(wx, wy, '#ff8fa3', 36); Sound.click(); } }
+    else if (state.tool === 'erase') {
+      state.foods = state.foods.filter(f => Math.hypot(f.x - wx, f.y - wy) > f.r + 18);
+      state.hazards = state.hazards.filter(h => Math.hypot(h.x - wx, h.y - wy) > h.r + 18);
+      state.walls = state.walls.filter(w => !(wx >= w.x - 10 && wx <= w.x + w.w + 10 && wy >= w.y - 10 && wy <= w.y + w.h + 10));
+      Sound.click();
+    }
+  }
+
+  // ---------- Movement Physics ----------
+  function moveCreaturePhysics(c, isMain) {
+    const agi = agilityMult();
+    const act = c.lastAction;
+    if (act === 5 && state.skills.dash > 0 && c.dashCd <= 0) {
+      c.dashTimer = 14; c.dashCd = dashCooldownTicks();
+      if (isMain) { addRing(c.x, c.y, '#ffd166', 44); addBurst(c.x, c.y, '#ffd166', 6, 2.5); }
+    }
+    if (c.dashTimer > 0) c.dashTimer--;
+    if (c.dashCd > 0) c.dashCd--;
+
+    const targetTurn = TURN_TARGETS[act] * agi;
+    c.angVel += (targetTurn - c.angVel) * 0.42;
+    c.angle += c.angVel;
+
+    const dashBoost = c.dashTimer > 0 ? (1.65 + (state.skills.dash - 1) * 0.15) : 1.0;
+    const baseTargetSpd = (act === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[act]) * (0.95 + (agi - 1) * 0.65) * dashBoost;
+    c.curSpeed += (baseTargetSpd - c.curSpeed) * 0.28;
+
+    c.x += Math.cos(c.angle) * c.curSpeed;
+    c.y += Math.sin(c.angle) * c.curSpeed;
+    c.tailPhase += c.curSpeed * 0.13;
+    if (c.invuln > 0) c.invuln--;
+    if (c.moodTimer > 0) { c.moodTimer--; if (c.moodTimer === 0) c.mood = 0; }
+
+    let hitWall = false;
+    if (c.x < c.r) { c.x = c.r; c.angle = Math.atan2(Math.sin(c.angle), Math.abs(Math.cos(c.angle)) + 0.35); hitWall = true; }
+    if (c.x > WORLD_W - c.r) { c.x = WORLD_W - c.r; c.angle = Math.atan2(Math.sin(c.angle), -Math.abs(Math.cos(c.angle)) - 0.35); hitWall = true; }
+    if (c.y < c.r) { c.y = c.r; c.angle = Math.atan2(Math.abs(Math.sin(c.angle)) + 0.35, Math.cos(c.angle)); hitWall = true; }
+    if (c.y > WORLD_H - c.r) { c.y = WORLD_H - c.r; c.angle = Math.atan2(-Math.abs(Math.sin(c.angle)) - 0.35, Math.cos(c.angle)); hitWall = true; }
+
+    for (const w of state.walls) {
+      const nx = clamp(c.x, w.x, w.x + w.w), ny = clamp(c.y, w.y, w.y + w.h);
+      const dx = c.x - nx, dy = c.y - ny, d = Math.hypot(dx, dy);
+      if (d < c.r) {
+        const push = c.r - d + 0.8;
+        if (d > 0.001) { c.x += (dx / d) * push; c.y += (dy / d) * push; } else c.y -= push;
+        c.angle = Math.atan2(dy || -1, dx || 1);
+        hitWall = true;
+      }
+    }
+
+    const magR = magnetRadius();
+    if (magR > 0 && isMain) {
+      for (const f of state.foods) {
+        const dx = c.x - f.x, dy = c.y - f.y, d = Math.hypot(dx, dy);
+        if (d < magR && d > 1) { const pull = (1 - d / magR) * (1.3 + state.skills.magnet * 0.45); f.x += (dx / d) * pull; f.y += (dy / d) * pull; }
+      }
+    }
+
+    if (state.tick % 2 === 0) {
+      c.trail.push({ x: c.x, y: c.y, dash: c.dashTimer > 0 });
+      if (c.trail.length > (isMain ? 28 : 14)) c.trail.shift();
+    }
+    return hitWall;
+  }
+
+  // ---------- Main Tick ----------
+  function stepPhysics() {
+    const stage = getStage();
+    if (stage.mode === 'roguelike' && (state.rogue.pausedForRelic || state.rogue.over)) return;
+    if (stage.mode === 'survival' && state.surv.over) return;
+    if (stage.mode === 'challenge' && state.challenge.result) return;
+
+    state.tick++;
+
+    // Update hazards
+    for (const h of state.hazards) {
+      h.rot += h.moving ? 0.05 : 0.015;
+      if (!h.moving) continue;
+      h.x += h.vx; h.y += h.vy;
+      if (h.x < h.r + 8 || h.x > WORLD_W - h.r - 8) { h.vx *= -1; h.x = clamp(h.x, h.r + 8, WORLD_W - h.r - 8); }
+      if (h.y < h.r + 8 || h.y > WORLD_H - h.r - 8) { h.vy *= -1; h.y = clamp(h.y, h.r + 8, WORLD_H - h.r - 8); }
+      for (const w of state.walls) {
+        const nx = clamp(h.x, w.x, w.x + w.w), ny = clamp(h.y, w.y, w.y + w.h);
+        const dx = h.x - nx, dy = h.y - ny, d = Math.hypot(dx, dy);
+        if (d < h.r && d > 0.001) { if (Math.abs(dx) > Math.abs(dy)) h.vx *= -1; else h.vy *= -1; h.x += (dx / d) * (h.r - d + 1); h.y += (dy / d) * (h.r - d + 1); }
+      }
+    }
+
+    // Update Roguelike Boss
+    if (state.boss && state.boss.hp > 0) {
+      const b = state.boss;
+      b.rot += 0.035;
+      if (b.hitFlash > 0) b.hitFlash--;
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < b.r + 30 || b.x > WORLD_W - b.r - 30) { b.vx *= -1; b.x = clamp(b.x, b.r + 30, WORLD_W - b.r - 30); }
+      if (b.y < b.r + 30 || b.y > WORLD_H - b.r - 30) { b.vy *= -1; b.y = clamp(b.y, b.r + 30, WORLD_H - b.r - 30); }
+    }
+
+    for (const f of state.foods) f.pulse += 0.07;
+
+    if (stage.mode === 'evo_lab') stepEvoLab(stage);
+    else stepSingleCreature(stage);
+
+    // Update FX
+    for (let i = state.beams.length - 1; i >= 0; i--) { state.beams[i].life -= 0.07; if (state.beams[i].life <= 0) state.beams.splice(i, 1); }
+    for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93; p.life -= p.decay; if (p.life <= 0) state.particles.splice(i, 1); }
+    for (let i = state.floaters.length - 1; i >= 0; i--) { const fl = state.floaters[i]; fl.y += fl.vy; fl.life -= 0.022; if (fl.life <= 0) state.floaters.splice(i, 1); }
+    for (let i = state.rings.length - 1; i >= 0; i--) { const r = state.rings[i]; r.r += (r.maxR - r.r) * 0.14; r.life -= 0.035; if (r.life <= 0) state.rings.splice(i, 1); }
+  }
+
+  function stepEvoLab(stage) {
+    state.evoGenTicks++;
+    let aliveCount = 0;
+    const limit = allowedActions();
+    for (const c of state.evoPop) {
+      if (!c.alive) continue;
+      aliveCount++;
+      if (moveCreaturePhysics(c, false)) c.fitness -= 1.2;
+      c.energy -= 0.065; c.fitness += 0.02;
+      for (let i = state.foods.length - 1; i >= 0; i--) {
+        const f = state.foods[i];
+        if (Math.hypot(f.x - c.x, f.y - c.y) < c.r + f.r) {
+          c.eats++; c.fitness += f.isSuper ? 16 : 9;
+          c.energy = Math.min(100, c.energy + (f.isSuper ? 30 : 18));
+          state.np += f.isSuper ? 2 : 1;
+          addBurst(f.x, f.y, f.isSuper ? '#ffd166' : c.color, 7, 3);
+          state.foods.splice(i, 1);
+          if (state.foods.length < stage.foodCount) spawnFood();
+        }
+      }
+      for (const h of state.hazards) {
+        if (c.invuln <= 0 && Math.hypot(h.x - c.x, h.y - c.y) < c.r + h.r) {
+          c.hits++; c.fitness -= 11; c.energy -= 25; c.invuln = 26;
+          const dx = c.x - h.x, dy = c.y - h.y, d = Math.hypot(dx, dy) || 1;
+          c.x = clamp(c.x + (dx / d) * 22, c.r, WORLD_W - c.r); c.y = clamp(c.y + (dy / d) * 22, c.r, WORLD_H - c.r);
+          c.angle = Math.atan2(dy, dx);
+          addBurst(h.x, h.y, '#ff4d6d', 8, 3);
+        }
+      }
+      if (c.energy <= 0) { c.alive = false; addBurst(c.x, c.y, c.color, 10, 2.5); continue; }
+      if (state.tick % 2 === 0) {
+        const s = senseFor(c, false);
+        const q = c.mlp.predict(s, false);
+        let bestA = 0, bestV = -Infinity;
+        for (let a = 0; a < limit; a++) if (q[a] > bestV) { bestV = q[a]; bestA = a; }
+        c.lastAction = bestA;
+      }
+    }
+    let bestC = null;
+    for (const c of state.evoPop) { c.isChampion = false; if (c.alive && (!bestC || c.fitness > bestC.fitness)) bestC = c; }
+    if (bestC) bestC.isChampion = true;
+    if (aliveCount === 0 || state.evoGenTicks >= state.evoGenDuration) nextEvoGeneration();
+  }
+
+  function handleDamageToMain(hx, hy, stepRRef) {
+    const c = state.creature;
+    const stage = getStage();
+    c.invuln = 30;
+    const dx = c.x - hx, dy = c.y - hy, d = Math.hypot(dx, dy) || 1;
+    c.x = clamp(c.x + (dx / d) * 28, c.r, WORLD_W - c.r);
+    c.y = clamp(c.y + (dy / d) * 28, c.r, WORLD_H - c.r);
+    c.angle = Math.atan2(dy, dx);
+
+    // Roguelike Shield absorbs hit!
+    if (stage.mode === 'roguelike' && state.rogue.shield > 0) {
+      state.rogue.shield--;
+      addRing(c.x, c.y, '#4ff4ff', 65);
+      addFloater(c.x, c.y - 16, '🛡 실드 방어!', '#4ff4ff');
+      Sound.praise();
+      return;
+    }
+
+    const pers = getPersonality();
+    stepRRef.r -= 8.5 * pers.hazardMult;
+    state.totalHits++; state.windowHits++;
+    state.noHitSec = 0;
+    c.mood = -1; c.moodTimer = 30;
+    addBurst(hx, hy, '#ff4d6d', 16, 4.2);
+    addRing(hx, hy, '#ff4d6d', 52);
+    addFloater(c.x, c.y - 14, `-${(8.5 * pers.hazardMult).toFixed(1)}`, '#ff4d6d');
+    if (state.speed <= 3) Sound.hit();
+
+    if (stage.mode === 'survival') c.energy = Math.max(0, c.energy - 22);
+    if (stage.mode === 'challenge' && !state.challenge.result) state.challenge.hits++;
+    if (stage.mode === 'roguelike') {
+      state.rogue.hp--;
+      if (state.rogue.hp <= 0) {
+        state.rogue.over = true;
+        if (state.rogue.floor > state.rogue.bestFloor) state.rogue.bestFloor = state.rogue.floor;
+        saveBrain(); Sound.scold();
+        emit('roguelikeEnd', { reason: '체력 고갈', floor: state.rogue.floor, runNp: state.rogue.runNp, relics: state.rogue.relics.length });
+      }
+    }
+  }
+
+  function stepSingleCreature(stage) {
+    const c = state.creature;
+    const pers = getPersonality();
+    if (state.snackCd > 0) state.snackCd--;
+    state.noHitSec += 1 / 60;
+    if (state.tick % 60 === 0) {
+      progressMissions('nohit', Math.floor(state.noHitSec), true);
+      checkAchievements();
+    }
+
+    const hitWall = moveCreaturePhysics(c, true);
+    const stepRRef = { r: -0.012 };
+
+    if (hitWall) { stepRRef.r -= 1.4 * pers.hazardMult; addBurst(c.x, c.y, '#ff8fa3', 4, 2); }
+    for (const h of state.hazards) {
+      const d = Math.hypot(h.x - c.x, h.y - c.y) - (c.r + h.r);
+      if (d < 24 && d > 0) stepRRef.r -= 0.085 * pers.proxMult * (1 - d / 24);
+    }
+
+    const nf = nearestFoodFor(c);
+    const deltaDist = c.prevFoodDist - nf.dist;
+    if (Math.abs(deltaDist) < 45) stepRRef.r += deltaDist * 0.042 * pers.approachMult;
+    c.prevFoodDist = nf.dist;
+
+    // Food collision
+    for (let i = state.foods.length - 1; i >= 0; i--) {
+      const f = state.foods[i];
+      if (Math.hypot(f.x - c.x, f.y - c.y) < c.r + f.r) {
+        const rVal = (f.isSuper ? 9.5 : 5.5) * pers.foodMult;
+        stepRRef.r += rVal;
+        state.totalEats++; state.windowEats++;
+        progressMissions('eat', 1);
+        const npGain = (f.isSuper ? 3 : 1) * (relicCount('goldalgo') > 0 ? 2 : 1);
+        state.np += npGain;
+        if (stage.mode === 'roguelike') state.rogue.runNp += npGain;
+
+        c.mood = 1; c.moodTimer = 22;
+        addBurst(f.x, f.y, f.isSuper ? '#ffd166' : '#4ff4ff', f.isSuper ? 18 : 11, 3.8);
+        addFloater(f.x, f.y - 10, f.isSuper ? `+${rVal.toFixed(0)} ★` : `+${rVal.toFixed(0)}`, f.isSuper ? '#ffd166' : '#4ff4ff');
+        if (state.speed <= 3) { if (f.isSuper) Sound.eatSuper(); else Sound.eat(); }
+
+        if (relicCount('shockwave') > 0) {
+          addRing(c.x, c.y, '#ffd166', 140);
+          for (const h of state.hazards) {
+            const dx = h.x - c.x, dy = h.y - c.y, d = Math.hypot(dx, dy);
+            if (d < 150 && d > 1) {
+              h.x = clamp(h.x + (dx / d) * 42, h.r + 10, WORLD_W - h.r - 10);
+              h.y = clamp(h.y + (dy / d) * 42, h.r + 10, WORLD_H - h.r - 10);
+            }
+          }
+        }
+
+        if (stage.mode === 'survival') {
+          c.energy = Math.min(100, c.energy + (f.isSuper ? 34 : 18));
+          state.surv.score += f.isSuper ? 30 : 10;
+          if (state.surv.score > state.surv.bestScore) state.surv.bestScore = state.surv.score;
+        }
+        if (stage.mode === 'challenge' && !state.challenge.result) state.challenge.eats++;
+        if (stage.mode === 'roguelike') {
+          const dmg = f.isSuper ? 2 : 1;
+          state.rogue.eats += dmg;
+          if (state.boss && state.boss.hp > 0) {
+            state.boss.hp = Math.max(0, state.boss.hp - dmg);
+            state.boss.hitFlash = 10;
+            state.beams.push({ x1: c.x, y1: c.y, x2: state.boss.x, y2: state.boss.y, life: 1 });
+            addBurst(state.boss.x, state.boss.y, '#ffd166', 14, 4.5);
+          }
+        }
+
+        state.foods.splice(i, 1);
+        if (state.foods.length < stage.foodCount) spawnFood();
+        c.prevFoodDist = nearestFoodFor(c).dist;
+        checkEvolution();
+      }
+    }
+
+    // Hazard & Boss collision
+    for (const h of state.hazards) {
+      if (c.invuln <= 0 && Math.hypot(h.x - c.x, h.y - c.y) < c.r + h.r) {
+        handleDamageToMain(h.x, h.y, stepRRef);
+        if (state.rogue.over) return;
+      }
+    }
+    if (state.boss && state.boss.hp > 0 && c.invuln <= 0 && Math.hypot(state.boss.x - c.x, state.boss.y - c.y) < c.r + state.boss.r) {
+      handleDamageToMain(state.boss.x, state.boss.y, stepRRef);
+      if (state.rogue.over) return;
+    }
+
+    // Roguelike Floor Clear / Timeout check
+    if (stage.mode === 'roguelike' && !state.rogue.pausedForRelic && !state.rogue.over) {
+      state.rogue.timeLeft -= 1 / 60;
+      const cleared = state.boss ? state.boss.hp <= 0 : state.rogue.eats >= state.rogue.goal;
+      if (cleared) {
+        if (state.boss) addBurst(state.boss.x, state.boss.y, '#ff4d6d', 40, 6);
+        progressMissions('floor', 1);
+        offerRelicChoices();
+        checkAchievements();
+        return;
+      }
+      if (state.rogue.timeLeft <= 0) {
+        state.rogue.timeLeft = 0;
+        state.rogue.over = true;
+        if (state.rogue.floor > state.rogue.bestFloor) state.rogue.bestFloor = state.rogue.floor;
+        saveBrain(); Sound.scold();
+        emit('roguelikeEnd', { reason: '제한 시간 초과', floor: state.rogue.floor, runNp: state.rogue.runNp, relics: state.rogue.relics.length });
+        return;
+      }
+    }
+
+    // Wave-Escalating Survival Mode (Dynamic Morphing Maps + Telegraphed Danger Zones!)
+    if (stage.mode === 'survival') {
+      state.surv.time += 1 / 60;
+      state.surv.waveTimer += 1 / 60;
+      if (state.surv.time > state.surv.bestTime) state.surv.bestTime = state.surv.time;
+
+      // Solidify ghost walls after 2-second hologram warning
+      if (state.ghostTimer > 0) {
+        state.ghostTimer--;
+        if (state.ghostTimer === 0 && state.ghostWalls.length) {
+          state.walls = state.ghostWalls.map(w => ({ ...w }));
+          state.ghostWalls = [];
+          // Push creature safely out if overlapping a newly solidified wall
+          for (const w of state.walls) {
+            if (c.x >= w.x - c.r && c.x <= w.x + w.w + c.r && c.y >= w.y - c.r && c.y <= w.y + w.h + c.r) {
+              c.y = w.y - c.r - 8;
+            }
+          }
+          Sound.hit();
+        }
+      }
+
+      // Telegraphed pulsing danger zones on Wave 3+
+      if (state.surv.wave >= 3 && state.tick % Math.max(110, 220 - state.surv.wave * 15) === 0 && state.dangerZones.length < 3) {
+        const pos = findFreePos(80, 30);
+        state.dangerZones.push({ x: pos.x, y: pos.y, r: 58, t: 0, dur: 115 });
+      }
+      for (let i = state.dangerZones.length - 1; i >= 0; i--) {
+        const z = state.dangerZones[i];
+        z.t++;
+        if (z.t >= z.dur) {
+          addRing(z.x, z.y, '#ff4d6d', z.r * 1.35);
+          addBurst(z.x, z.y, '#ff4d6d', 16, 4.5);
+          if (c.invuln <= 0 && Math.hypot(c.x - z.x, c.y - z.y) < z.r + c.r * 0.6) {
+            handleDamageToMain(z.x, z.y, stepRRef);
+          }
+          state.dangerZones.splice(i, 1);
+        }
+      }
+
+      if (state.surv.waveTimer >= 15) {
+        state.surv.waveTimer = 0;
+        state.surv.wave++;
+        if (state.surv.wave > state.surv.bestWave) state.surv.bestWave = state.surv.wave;
+        state.surv.score += 50;
+        if (state.surv.score > state.surv.bestScore) state.surv.bestScore = state.surv.score;
+        if (state.hazards.length < 13) spawnHazard(undefined, undefined, true, 1 + state.surv.wave * 0.06);
+
+        // Morph map layout dynamically every wave!
+        const layoutIdx = Math.min(SURV_LAYOUTS.length - 1, (state.surv.wave - 1) % SURV_LAYOUTS.length);
+        const layout = SURV_LAYOUTS[layoutIdx];
+        if (layout.walls.length > 0) {
+          state.ghostWalls = layout.walls.map(w => ({ ...w }));
+          state.ghostTimer = 120; // 2s hologram warning before walls solidify
+        } else {
+          state.walls = [];
+          state.ghostWalls = [];
+        }
+
+        if (state.surv.wave % 3 === 0) {
+          for (let k = 0; k < 5; k++) spawnFood(undefined, undefined, k < 2);
+          addFloater(WORLD_W / 2, 108, `⚡ WAVE ${state.surv.wave} [${layout.name}] — 데이터 폭풍!`, '#ffd166');
+          Sound.eatSuper();
+        } else {
+          addFloater(WORLD_W / 2, 108, `🔥 WAVE ${state.surv.wave} — 맵 변형: ${layout.name}!`, '#ff4d6d');
+          Sound.praise();
+        }
+      }
+
+      const drain = energyDrainRate() * (c.dashTimer > 0 ? 1.45 : 1.0);
+      c.energy = Math.max(0, c.energy - drain);
+      if (c.energy <= 0) {
+        stepRRef.r -= 10;
+        state.surv.over = true;
+        addBurst(c.x, c.y, '#ff4d6d', 28, 5);
+        saveBrain(); Sound.scold();
+        emit('survivalEnd', { time: state.surv.time, wave: state.surv.wave, score: state.surv.score, bestTime: state.surv.bestTime, bestWave: state.surv.bestWave });
+      }
+    }
+
+    if (stage.mode === 'sandbox' && state.foods.length < 3) spawnFood();
+
+    state.accumReward += stepRRef.r;
+    state.windowReward += stepRRef.r;
+    state.windowTicks++;
+
+    // 30Hz RL Decision & Throttled 10x Brain Training (keeps 39k-param net silky 60fps!)
+    state.decisionStep++;
+    if (state.decisionStep >= 2) {
+      state.decisionStep = 0;
+      const limit = allowedActions();
+      const nextState = senseFor(c, true);
+      agent.remember(c.lastState, c.lastAction, state.accumReward, nextState, state.surv.over);
+      const trainDiv = state.speed >= 8 ? 4 : 2;
+      if (agent.totalSteps % trainDiv === 0) {
+        agent.train(false, limit);
+        progressMissions('train', 1);
+      }
+      c.lastState.set(nextState);
+      c.lastAction = agent.act(nextState, limit);
+      state.accumReward = 0;
+    }
+
+    if (state.windowTicks >= 180) {
+      state.history.push({ reward: +(state.windowReward / 3).toFixed(2), eats: state.windowEats, hits: state.windowHits });
+      if (state.history.length > 50) state.history.shift();
+      state.windowReward = 0; state.windowEats = 0; state.windowHits = 0; state.windowTicks = 0;
+      emit('history');
+    }
+
+    if (state.challenge.active && !state.challenge.result) {
+      state.challenge.timeLeft -= 1 / 60;
+      if (state.challenge.hits > stage.maxHits) { state.challenge.result = 'fail'; Sound.scold(); emit('challengeEnd', { passed: false, reason: '충돌 횟수 초과', stage }); }
+      else if (state.challenge.eats >= stage.goalEats) { state.challenge.result = 'pass'; state.clearedStages[stage.id] = true; state.np += 15; saveBrain(); Sound.clear(); emit('challengeEnd', { passed: true, reason: '목표 달성! (+15 NP)', stage }); }
+      else if (state.challenge.timeLeft <= 0) { state.challenge.timeLeft = 0; state.challenge.result = 'fail'; Sound.scold(); emit('challengeEnd', { passed: false, reason: '시간 초과', stage }); }
+    }
+  }
+
+  // ---------- Render Arena (v7 Clean 100-Level Graphics) ----------
+  function renderArena(ctx) {
+    const stage = getStage();
+    CreatureRenderer.drawBackdrop(ctx, WORLD_W, WORLD_H, stage.mode, state.tick);
+
+    for (const z of state.dangerZones) CreatureRenderer.drawDangerZone(ctx, z);
+    for (const gw of state.ghostWalls) CreatureRenderer.drawWall(ctx, gw, true);
+    for (const w of state.walls) CreatureRenderer.drawWall(ctx, w, false);
+
+    for (const bm of state.beams) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, bm.life);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4 * bm.life;
+      ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const r of state.rings) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, r.life * 0.7); ctx.strokeStyle = r.color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+
+    for (const f of state.foods) CreatureRenderer.drawFood(ctx, f);
+    for (const h of state.hazards) CreatureRenderer.drawHazard(ctx, h, state.showRays);
+
+    if (state.boss && state.boss.hp > 0) CreatureRenderer.drawBoss(ctx, state.boss);
+
+    if (stage.mode === 'evo_lab') {
+      for (const c of state.evoPop) {
+        if (!c.alive) continue;
+        const popLv = c.isChampion ? Math.max(21, state.evoLevel) : Math.min(30, state.evoLevel);
+        const popInfo = getEvoInfo(popLv);
+        CreatureRenderer.draw(ctx, c, popInfo.majorIdx, c.color, { showCrown: c.isChampion, showEnergyBar: true, level: popLv });
+      }
+    } else {
+      const c = state.creature;
+      const magR = magnetRadius();
+      if (magR > 0) {
+        ctx.save(); ctx.strokeStyle = 'rgba(79, 244, 255, 0.14)'; ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.arc(c.x, c.y, magR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      if (state.showRays && c.rays.length) {
+        for (const ray of c.rays) {
+          const ex = c.x + ray.dx * ray.hitDist, ey = c.y + ray.dy * ray.hitDist;
+          ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(ex, ey);
+          if (ray.hitType === 'food') { ctx.strokeStyle = 'rgba(79, 244, 255, 0.42)'; ctx.lineWidth = 1.4; }
+          else if (ray.hitType === 'danger') { ctx.strokeStyle = 'rgba(255, 77, 109, 0.48)'; ctx.lineWidth = 1.4; }
+          else { ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'; ctx.lineWidth = 1; }
+          ctx.stroke();
+          if (ray.hitType !== 'none') { ctx.fillStyle = ray.hitType === 'food' ? '#4ff4ff' : '#ff4d6d'; ctx.beginPath(); ctx.arc(ex, ey, 2.8, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
+      const info = getEvoInfo(state.evoLevel);
+      CreatureRenderer.draw(ctx, c, info.majorIdx, info.color, {
+        level: state.evoLevel,
+        showEnergyBar: stage.mode === 'survival',
+        shieldActive: stage.mode === 'roguelike' && state.rogue.shield > 0,
+      });
+    }
+
+    for (const p of state.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); ctx.restore(); }
+    ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+    for (const fl of state.floaters) { ctx.save(); ctx.globalAlpha = Math.max(0, fl.life); ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y); ctx.restore(); }
+  }
+
+  // ---------- Bulletproof Cross-Version Save / Load / Backup ----------
+  function exportData() {
+    return {
+      v: 7, brain: agent.serialize(),
+      petName: state.petName, personality: state.personality,
+      achievements: state.achievements, missions: state.missions,
+      np: state.np, skills: state.skills,
+      totalEats: state.totalEats, totalHits: state.totalHits,
+      totalPraises: state.totalPraises, totalScolds: state.totalScolds,
+      evoLevel: state.evoLevel, evoTier: state.evoTier,
+      clearedStages: state.clearedStages,
+      bestFloor: state.rogue.bestFloor, bestSurvival: state.surv.bestTime, bestWave: state.surv.bestWave, bestScore: state.surv.bestScore,
+      history: state.history,
+    };
+  }
+  /**
+   * Always restores all player progress (level, eats, NP, skills, badges, records)
+   * even if the backup JSON came from an older neural network architecture!
+   */
+  function importData(data) {
+    if (!data || typeof data !== 'object') return { ok: false, weightsLoaded: false };
+    const weightsLoaded = !!(data.brain && agent.deserialize(data.brain));
+    state.petName = data.petName || 'NEURO-01';
+    state.personality = data.personality || 'balanced';
+    state.achievements = data.achievements || {};
+    state.missions = Array.isArray(data.missions) ? data.missions : [];
+    ensureMissions();
+    state.np = data.np || 0;
+    state.skills = Object.assign({ agility: 0, vision: 0, dash: 0, magnet: 0, metabolism: 0 }, data.skills || {});
+    state.totalEats = data.totalEats || 0; state.totalHits = data.totalHits || 0;
+    state.totalPraises = data.totalPraises || 0; state.totalScolds = data.totalScolds || 0;
+    const computedLv = levelForEats(state.totalEats);
+    state.evoLevel = Math.max(computedLv, data.evoLevel || 1);
+    state.evoTier = getEvoInfo(state.evoLevel).majorIdx;
+    state.clearedStages = data.clearedStages || {};
+    state.rogue.bestFloor = data.bestFloor || 0;
+    state.surv.bestTime = data.bestSurvival || 0; state.surv.bestWave = data.bestWave || 1; state.surv.bestScore = data.bestScore || 0;
+    state.history = Array.isArray(data.history) ? data.history.slice(-50) : [];
+    saveBrain();
+    emit('skills'); emit('raising'); emit('stats'); emit('history');
+    return { ok: true, weightsLoaded };
+  }
+  function saveBrain() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(exportData())); } catch (e) {} }
+  function loadBrain() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return importData(JSON.parse(raw)).ok;
+      for (const k of LEGACY_SAVE_KEYS) {
+        const legacyRaw = localStorage.getItem(k);
+        if (legacyRaw) return importData(JSON.parse(legacyRaw)).ok;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function resetBrain() {
+    agent.reset(); state.np = 0; state.skills = { agility: 0, vision: 0, dash: 0, magnet: 0, metabolism: 0 };
+    state.personality = 'balanced'; state.achievements = {}; state.missions = []; ensureMissions();
+    state.totalEats = 0; state.totalHits = 0; state.totalPraises = 0; state.totalScolds = 0;
+    state.evoLevel = 1; state.evoTier = 0; state.rogue.bestFloor = 0; state.surv.bestTime = 0; state.surv.bestWave = 1; state.surv.bestScore = 0;
+    state.history = []; state.windowReward = 0; state.windowEats = 0; state.windowHits = 0; state.windowTicks = 0;
+    saveBrain(); loadStage(state.stageId); emit('skills'); emit('raising'); emit('history'); emit('stats');
+  }
+
+  setInterval(() => { if (agent.trainSteps > 0 || state.np > 0) saveBrain(); }, 12000);
+  loadBrain();
+  ensureMissions();
+  loadStage('sandbox');
+
+  return {
+    WORLD_W, WORLD_H, agent, state,
+    on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    getStage, loadStage, stepPhysics, renderArena,
+    praise, scold, dropGoldenSnack, handleArenaClick,
+    buySkill, allowedActions, evoProgress,
+    getPersonality, setPersonality, setPetName, computeIQ,
+    pickRelic, startRoguelikeRun,
+    adoptChampionBrain, nextEvoGeneration,
+    exportCourseCode, importCourseCode,
+    saveBrain, loadBrain, resetBrain, exportData, importData,
+  };
+})();
+
+
+/* === ui.js === */
+// ============================================================
+//  NEURO-PET v2 UI: Brain Visualizer, Skills, Survival & Evo Lab
+// ============================================================
+(() => {
+  const $ = id => document.getElementById(id);
+
+  const arenaCanvas = $('arena');
+  const arenaCtx = arenaCanvas.getContext('2d');
+  const netCanvas = $('netCanvas');
+  const netCtx = netCanvas.getContext('2d');
+  const chartCanvas = $('chartCanvas');
+  const chartCtx = chartCanvas.getContext('2d');
+
+  const unlockAudio = () => Sound.init();
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  // ---------- Stage Bar & Mode HUDs ----------
+  function renderStages() {
+    const bar = $('stageBar');
+    bar.innerHTML = '';
+    for (const s of STAGES) {
+      const btn = document.createElement('button');
+      btn.className = 'stage-btn' + (Sim.state.stageId === s.id ? ' active' : '');
+      const cleared = Sim.state.clearedStages[s.id] ? '<span class="cleared">✓</span>' : '';
+      btn.innerHTML = `<span>${s.name}</span>${cleared}`;
+      btn.onclick = () => {
+        Sound.click();
+        $('challengeModal').classList.add('hidden');
+        $('relicModal').classList.add('hidden');
+        Sim.loadStage(s.id);
+        renderStages();
+      };
+      bar.appendChild(btn);
+    }
+    const cur = Sim.getStage();
+    $('stageDesc').textContent = cur.desc;
+    $('challengeHud').classList.toggle('hidden', cur.mode !== 'challenge');
+    $('roguelikeHud').classList.toggle('hidden', cur.mode !== 'roguelike');
+    $('survivalHud').classList.toggle('hidden', cur.mode !== 'survival');
+    $('evoHud').classList.toggle('hidden', cur.mode !== 'evo_lab');
+    $('courseGroup').classList.toggle('hidden', cur.mode !== 'sandbox');
+    $('toolGroup').classList.toggle('hidden', cur.mode !== 'sandbox');
+    $('btnPraise').disabled = cur.mode === 'evo_lab';
+    $('btnScold').disabled = cur.mode === 'evo_lab';
+  }
+
+  // ---------- Sidebar Tabs, Raising & Skills ----------
+  document.querySelectorAll('.side-tab').forEach(tab => {
+    tab.onclick = () => {
+      Sound.click();
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.side-tab').forEach(t => t.classList.toggle('active', t === tab));
+      $('tabBrain').classList.toggle('hidden', target !== 'brain');
+      $('tabRaising').classList.toggle('hidden', target !== 'raising');
+      $('tabSkills').classList.toggle('hidden', target !== 'skills');
+      if (target === 'skills') renderSkills();
+      if (target === 'raising') renderRaising();
+    };
+  });
+
+  $('inpPetName').addEventListener('change', e => {
+    Sim.setPetName(e.target.value);
+    toast(`AI 이름이 [${Sim.state.petName}]로 변경되었어요!`);
+  });
+
+  function renderRaising() {
+    const st = Sim.state;
+    if (document.activeElement !== $('inpPetName')) $('inpPetName').value = st.petName || 'NEURO-01';
+
+    const { iq, grade, avoidance } = Sim.computeIQ();
+    $('iqVal').textContent = iq;
+    $('iqGrade').textContent = grade;
+    $('iqAvoid').textContent = avoidance + '%';
+
+    // Personality buttons
+    const pg = $('persGrid');
+    pg.innerHTML = '';
+    for (const p of PERSONALITIES) {
+      const btn = document.createElement('button');
+      btn.className = 'pers-btn' + (st.personality === p.id ? ' active' : '');
+      btn.textContent = p.name;
+      btn.onclick = () => {
+        Sound.click();
+        Sim.setPersonality(p.id);
+        renderRaising();
+        toast(`훈련 성향 변경: ${p.name}`);
+      };
+      pg.appendChild(btn);
+    }
+    $('persDesc').textContent = Sim.getPersonality().desc;
+
+    // Training Missions
+    const ml = $('missionList');
+    ml.innerHTML = '';
+    for (const m of st.missions) {
+      const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+      const div = document.createElement('div');
+      div.className = 'mission-item';
+      div.innerHTML = `
+        <div class="mi-top"><span>${m.label}</span><span class="mi-rew">+${m.reward} NP</span></div>
+        <div class="mi-bar"><span style="width:${pct}%"></span></div>
+        <div class="mi-prog">${Math.min(m.progress, m.target)} / ${m.target}</div>
+      `;
+      ml.appendChild(div);
+    }
+
+    // Achievements / Badges
+    const bg = $('badgeGrid');
+    bg.innerHTML = '';
+    let got = 0;
+    for (const a of ACHIEVEMENTS) {
+      const on = !!st.achievements[a.id];
+      if (on) got++;
+      const div = document.createElement('div');
+      div.className = 'badge-item' + (on ? ' on' : '');
+      div.title = `${a.name}: ${a.desc} (보상 +${a.np} NP)`;
+      div.innerHTML = `<div class="bi-ico">${a.icon}</div><div class="bi-name">${a.name}</div>`;
+      bg.appendChild(div);
+    }
+    $('badgeCount').textContent = `${got}/${ACHIEVEMENTS.length}`;
+  }
+
+  function renderSkills() {
+    const list = $('skillList');
+    list.innerHTML = '';
+    let anyAffordable = false;
+
+    for (const sk of SKILLS) {
+      const lv = Sim.state.skills[sk.id] || 0;
+      const maxed = lv >= sk.max;
+      const cost = maxed ? 0 : sk.costs[lv];
+      const canBuy = !maxed && Sim.state.np >= cost;
+      if (canBuy) anyAffordable = true;
+
+      let pips = '';
+      for (let i = 0; i < sk.max; i++) pips += `<span class="sk-pip ${i < lv ? 'on' : ''}"></span>`;
+
+      const item = document.createElement('div');
+      item.className = 'skill-item';
+      item.innerHTML = `
+        <div class="sk-top">
+          <div class="sk-title"><span>${sk.icon}</span><span>${sk.name}</span></div>
+          <span class="sk-lv">Lv.${lv}/${sk.max}</span>
+        </div>
+        <div class="sk-desc">${sk.desc}</div>
+        <div class="sk-bot">
+          <div class="sk-pips">${pips}</div>
+          <button class="sk-buy ${maxed ? 'maxed' : ''}" ${maxed || !canBuy ? 'disabled' : ''}>
+            ${maxed ? 'MAX' : `✦ ${cost} NP`}
+          </button>
+        </div>
+      `;
+      const btn = item.querySelector('.sk-buy');
+      if (!maxed) {
+        btn.onclick = () => {
+          if (Sim.buySkill(sk.id)) {
+            toast(`${sk.icon} ${sk.name} Lv.${lv + 1} 강화 완료!`);
+            renderSkills();
+          }
+        };
+      }
+      list.appendChild(item);
+    }
+
+    $('skillDot').classList.toggle('show', anyAffordable);
+    $('mNp2').textContent = Sim.state.np.toLocaleString('en-US');
+  }
+
+  // ---------- Q-value Bars (6 actions) ----------
+  const qBarsEl = $('qBars');
+  ACTION_NAMES.forEach((name, i) => {
+    const d = document.createElement('div');
+    d.className = 'q-bar';
+    d.id = 'qbar-' + i;
+    d.innerHTML = `<div class="q-name">${name}</div><div class="q-val">0.00</div>`;
+    qBarsEl.appendChild(d);
+  });
+
+  // ---------- Arena Pointer Interaction ----------
+  function canvasCoords(e) {
+    const r = arenaCanvas.getBoundingClientRect();
+    return [
+      ((e.clientX - r.left) / r.width) * Sim.WORLD_W,
+      ((e.clientY - r.top) / r.height) * Sim.WORLD_H,
+    ];
+  }
+  arenaCanvas.addEventListener('pointerdown', e => {
+    const [wx, wy] = canvasCoords(e);
+    Sim.handleArenaClick(wx, wy, e.button === 2);
+  });
+  arenaCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Controls & Hotkeys ----------
+  $('btnPraise').onclick = () => Sim.praise();
+  $('btnScold').onclick = () => Sim.scold();
+  $('btnSnack').onclick = () => Sim.dropGoldenSnack();
+
+  function togglePanel() {
+    Sound.click();
+    const wide = $('workspace').classList.toggle('wide-arena');
+    $('btnTogglePanel').textContent = wide ? '🧠 패널 보기' : '🧠 패널 숨기기';
+  }
+  function toggleFullscreen() {
+    Sound.click();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+  $('btnTogglePanel').onclick = togglePanel;
+  $('btnFullscreen').onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', () => {
+    $('btnFullscreen').textContent = document.fullscreenElement ? '✕ 전체화면 종료' : '⛶ 전체화면';
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (k === 'q') Sim.praise();
+    else if (k === 'e') Sim.scold();
+    else if (k === 'r') Sim.dropGoldenSnack();
+    else if (k === 'f') toggleFullscreen();
+    else if (e.key === 'Tab') { e.preventDefault(); togglePanel(); }
+    else if (k === ' ') { e.preventDefault(); setSpeed(Sim.state.speed === 0 ? 1 : 0); }
+  });
+
+  $('toolGroup').querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      Sound.click();
+      Sim.state.tool = btn.dataset.tool;
+      $('toolGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  function setSpeed(spd) {
+    Sim.state.speed = spd;
+    $('speedGroup').querySelectorAll('button').forEach(b => b.classList.toggle('active', +b.dataset.speed === spd));
+  }
+  $('speedGroup').querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => { Sound.click(); setSpeed(+btn.dataset.speed); };
+  });
+
+  $('chkRays').onchange = e => { Sim.state.showRays = e.target.checked; };
+
+  $('chkAutoEps').onchange = e => {
+    const auto = e.target.checked;
+    $('rngEps').disabled = auto;
+    Sim.agent.manualEpsilon = auto ? null : +$('rngEps').value / 100;
+  };
+  $('rngEps').oninput = e => {
+    Sim.agent.manualEpsilon = +e.target.value / 100;
+    $('mEps').textContent = e.target.value + '%';
+  };
+
+  // Evolution Lab buttons
+  $('btnAdoptChamp').onclick = () => {
+    if (Sim.adoptChampionBrain()) {
+      toast('👑 1등 생명체의 신경망을 메인 펫으로 이식했어요!');
+    }
+  };
+  $('btnNextGen').onclick = () => {
+    Sound.click();
+    Sim.nextEvoGeneration();
+  };
+
+  // Course Share buttons
+  $('btnCourseCopy').onclick = async () => {
+    Sound.click();
+    const code = Sim.exportCourseCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('📋 코스 코드가 클립보드에 복사되었어요!');
+    } catch (e) {
+      prompt('아래 코스 코드를 복사해서 공유하세요:', code);
+    }
+  };
+  $('btnCourseLoad').onclick = () => {
+    Sound.click();
+    const code = prompt('공유 받은 코스 코드(NP1-...)를 붙여넣으세요:');
+    if (!code) return;
+    if (Sim.importCourseCode(code)) {
+      renderStages();
+      toast('📥 커스텀 코스를 불러왔어요!');
+    } else {
+      toast('올바른 코스 코드가 아니에요.');
+    }
+  };
+
+  // Topbar actions
+  $('btnMute').onclick = () => {
+    Sound.init();
+    Sound.setMuted(!Sound.muted);
+    $('btnMute').textContent = Sound.muted ? '🔇 음소거' : '🔊 소리';
+  };
+  $('btnExport').onclick = () => {
+    Sound.click();
+    const blob = new Blob([JSON.stringify(Sim.exportData())], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `neuro-pet-v7-lv${Sim.state.evoLevel}.json`;
+    a.click(); URL.revokeObjectURL(url);
+    toast(`💾 Lv.${Sim.state.evoLevel} 뇌 & 성장 기록을 백업했어요!`);
+  };
+  $('fileImport').onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const res = Sim.importData(JSON.parse(reader.result));
+        if (res && res.ok) {
+          renderStages(); renderSkills(); renderRaising(); syncHud();
+          toast(res.weightsLoaded
+            ? `📂 Lv.${Sim.state.evoLevel} 뇌 가중치 + 성장 기록을 완벽 복원했어요!`
+            : `📂 Lv.${Sim.state.evoLevel} 성장 기록·스킬을 복원했어요! (새 10배 뇌는 새로 학습합니다)`);
+        } else toast('올바른 백업 파일이 아니에요.');
+      } catch (err) { toast('파일을 읽지 못했어요.'); }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+  $('btnReset').onclick = () => {
+    if (!confirm('AI의 신경망과 스킬을 처음 상태로 초기화할까요?')) return;
+    Sound.click();
+    Sim.resetBrain();
+    $('challengeModal').classList.add('hidden');
+    renderStages(); renderSkills();
+    toast('뇌가 초기화되었어요. 처음부터 다시 배웁니다!');
+  };
+
+  $('cmRetry').onclick = () => { Sound.click(); $('challengeModal').classList.add('hidden'); Sim.loadStage(Sim.state.stageId); };
+  $('cmSandbox').onclick = () => { Sound.click(); $('challengeModal').classList.add('hidden'); Sim.loadStage('sandbox'); renderStages(); };
+
+  Sim.on('challengeEnd', ({ passed, reason, stage }) => {
+    $('cmTitle').textContent = passed ? `🎉 ${stage.name} 통과!` : `시험 실패 (${reason})`;
+    $('cmTitle').className = 'cm-title' + (passed ? '' : ' fail');
+    $('cmSub').textContent = passed
+      ? 'AI가 목표를 스스로 달성했어요! 보상으로 +15 NP를 얻었습니다.'
+      : '자유 훈련장이나 진화 실험실에서 조금 더 학습시킨 뒤 다시 도전해 보세요.';
+    $('challengeModal').classList.remove('hidden');
+    renderStages(); renderSkills();
+  });
+
+  Sim.on('roguelikeRelic', ({ floor, rewardNp, choices }) => {
+    $('relicTitle').textContent = `⚔ ${floor}F 돌파! (+${rewardNp} NP)`;
+    $('relicSub').textContent = `${floor + 1}F로 내려가기 전에 AI에 장착할 유물 1개를 선택하세요.`;
+    const grid = $('relicGrid');
+    grid.innerHTML = '';
+    for (const rel of choices) {
+      const card = document.createElement('div');
+      card.className = 'relic-card';
+      card.innerHTML = `<div class="rc-icon">${rel.icon}</div><div class="rc-name">${rel.name}</div><div class="rc-desc">${rel.desc}</div>`;
+      card.onclick = () => {
+        $('relicModal').classList.add('hidden');
+        Sim.pickRelic(rel.id);
+        toast(`${rel.icon} [${rel.name}] 장착! ${floor + 1}F 진입!`);
+      };
+      grid.appendChild(card);
+    }
+    $('relicModal').classList.remove('hidden');
+  });
+
+  Sim.on('roguelikeEnd', ({ reason, floor, runNp, relics }) => {
+    $('relicModal').classList.add('hidden');
+    $('cmTitle').textContent = `⚔ 던전 종료 (${floor}F 도달)`;
+    $('cmTitle').className = 'cm-title fail';
+    $('cmSub').textContent = `${reason} · 수집 유물 ${relics}개 · 이번 런 획득 +${runNp} NP (최고 기록: ${Sim.state.rogue.bestFloor}F)`;
+    $('challengeModal').classList.remove('hidden');
+    renderSkills();
+  });
+
+  Sim.on('survivalEnd', ({ time, wave, score, bestTime, bestWave }) => {
+    $('cmTitle').textContent = `🔥 서바이벌 종료 — WAVE ${wave}`;
+    $('cmTitle').className = 'cm-title fail';
+    $('cmSub').textContent = `생존 ${time.toFixed(1)}초 · 점수 ${score}점 (최고 기록: ${bestTime.toFixed(1)}초 / WAVE ${bestWave})`;
+    $('challengeModal').classList.remove('hidden');
+    renderSkills();
+  });
+
+  Sim.on('evolved', tier => toast(`✨ 형태 진화! ${tier.name} 단계에 도달했어요!`));
+  Sim.on('history', drawChart);
+  Sim.on('skills', renderSkills);
+
+  // ---------- Live Neural Network Visualizer (18 -> 28 -> 20 -> 6) ----------
+  function drawNetwork() {
+    const W = netCanvas.width, H = netCanvas.height;
+    netCtx.clearRect(0, 0, W, H);
+    netCtx.fillStyle = '#060a12';
+    netCtx.fillRect(0, 0, W, H);
+
+    const net = Sim.agent.net;
+    const sizes = net.sizes; // [40, 160, 144, 64, 6]
+    const padX = 34, padY = 10;
+    const layerX = sizes.map((_, l) => padX + (l / (sizes.length - 1)) * (W - padX * 2));
+
+    // Sample up to 24 representative neurons per huge hidden layer so 39k-param net renders in <0.4ms
+    const sampledIdx = sizes.map((n, l) => {
+      const cap = (l === 0) ? 40 : (l === sizes.length - 1 ? n : 24);
+      const count = Math.min(n, cap);
+      const arr = [];
+      for (let i = 0; i < count; i++) arr.push(Math.floor((i * n) / count));
+      return arr;
+    });
+
+    const pos = sampledIdx.map((idxs, l) => {
+      const arr = [];
+      const usableH = H - padY * 2;
+      const m = idxs.length;
+      for (let i = 0; i < m; i++) arr.push({ x: layerX[l], y: m === 1 ? H / 2 : padY + (i / (m - 1)) * usableH });
+      return arr;
+    });
+
+    // Divider between Current frame (0..19) and Memory frame (20..39)
+    netCtx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
+    netCtx.setLineDash([2, 3]);
+    netCtx.beginPath(); netCtx.moveTo(2, H / 2); netCtx.lineTo(layerX[0] + 10, H / 2); netCtx.stroke();
+    netCtx.setLineDash([]);
+
+    // Draw strongest sampled synapses
+    for (let l = 0; l < net.layers.length; l++) {
+      const L = net.layers[l];
+      const sIdxs = sampledIdx[l], dIdxs = sampledIdx[l + 1];
+      const srcPos = pos[l], dstPos = pos[l + 1];
+      const srcAct = net.lastActs[l];
+      const thresh = l === 0 ? 0.22 : 0.16;
+      for (let oi = 0; oi < dIdxs.length; oi++) {
+        const o = dIdxs[oi], row = o * L.inN;
+        for (let ii = 0; ii < sIdxs.length; ii++) {
+          const i = sIdxs[ii];
+          const w = L.w[row + i], aw = Math.abs(w);
+          if (aw < thresh) continue;
+          const actBoost = Math.min(1, Math.abs(srcAct[i]) * 0.8 + 0.2);
+          const alpha = Math.min(0.45, (aw - thresh + 0.05) * 0.55) * actBoost;
+          netCtx.strokeStyle = w > 0 ? `rgba(79, 244, 255, ${alpha.toFixed(2)})` : `rgba(255, 77, 109, ${alpha.toFixed(2)})`;
+          netCtx.lineWidth = Math.min(1.6, aw * 1.1);
+          netCtx.beginPath();
+          netCtx.moveTo(srcPos[ii].x, srcPos[ii].y);
+          netCtx.lineTo(dstPos[oi].x, dstPos[oi].y);
+          netCtx.stroke();
+        }
+      }
+    }
+
+    // Draw neurons
+    const limit = Sim.allowedActions();
+    for (let l = 0; l < sampledIdx.length; l++) {
+      const acts = net.lastActs[l];
+      const isOut = l === sampledIdx.length - 1;
+      const idxs = sampledIdx[l];
+      for (let ii = 0; ii < idxs.length; ii++) {
+        const i = idxs[ii];
+        const { x, y } = pos[l][ii];
+        const v = acts[i];
+        const r = isOut ? 5 : (l === 0 ? 2.0 : 2.5);
+        let col = '#1b2838';
+        if (l === 0) {
+          const k = i % 20;
+          const dim = i >= 20 ? 0.65 : 1.0;
+          if (k < 7) col = v > 0.04 ? `rgba(79, 244, 255, ${Math.min(1, (0.3 + v) * dim)})` : '#162433';
+          else if (k < 14) col = v > 0.04 ? `rgba(255, 77, 109, ${Math.min(1, (0.3 + v) * dim)})` : '#261822';
+          else if (k < 16) col = v >= 0 ? `rgba(255, 209, 102, ${Math.min(1, (0.3 + v) * dim)})` : `rgba(179, 136, 255, ${Math.min(1, (0.3 - v) * dim)})`;
+          else if (k < 18) col = Math.abs(v) > 0.05 ? `rgba(255, 112, 166, ${Math.min(1, (0.35 + Math.abs(v)) * dim)})` : '#2b1a28';
+          else col = Math.abs(v) > 0.05 ? `rgba(124, 255, 138, ${Math.min(1, (0.4 + Math.abs(v)) * dim)})` : '#162b1c';
+        } else if (isOut) {
+          col = i >= limit ? '#161b24' : (i === Sim.agent.lastAction ? '#7cff8a' : '#233447');
+        } else {
+          col = v > 0.05 ? `rgba(79, 244, 255, ${Math.min(1, 0.2 + v * 0.6)})` : '#141e2e';
+        }
+        netCtx.fillStyle = col;
+        netCtx.beginPath(); netCtx.arc(x, y, r, 0, Math.PI * 2); netCtx.fill();
+        if (isOut && i === Sim.agent.lastAction) {
+          netCtx.strokeStyle = '#ffffff'; netCtx.lineWidth = 1.4; netCtx.stroke();
+        }
+      }
+    }
+
+    netCtx.fillStyle = 'rgba(79, 244, 255, 0.72)';
+    netCtx.font = '9.5px "JetBrains Mono", monospace';
+    netCtx.fillText('현재', 3, 52);
+    netCtx.fillStyle = 'rgba(124, 255, 138, 0.72)';
+    netCtx.fillText('궤적', 3, 98);
+    netCtx.fillStyle = 'rgba(255, 209, 102, 0.72)';
+    netCtx.fillText('기억', 3, 158);
+
+    const q = Sim.agent.lastQ;
+    for (let i = 0; i < q.length; i++) {
+      const el = $('qbar-' + i);
+      const locked = i >= limit;
+      el.classList.toggle('locked', locked);
+      el.classList.toggle('best', !locked && i === Sim.agent.lastAction);
+      el.querySelector('.q-val').textContent = locked ? '🔒' : ((q[i] >= 0 ? '+' : '') + q[i].toFixed(1));
+    }
+  }
+
+  // ---------- Learning Curve ----------
+  function drawChart() {
+    const W = chartCanvas.width, H = chartCanvas.height;
+    chartCtx.clearRect(0, 0, W, H);
+    chartCtx.fillStyle = '#060a12';
+    chartCtx.fillRect(0, 0, W, H);
+
+    const hist = Sim.state.history;
+    if (hist.length < 2) {
+      chartCtx.fillStyle = 'rgba(123, 147, 168, 0.6)';
+      chartCtx.font = '12px "Noto Sans KR", sans-serif';
+      chartCtx.textAlign = 'center';
+      chartCtx.fillText('3초마다 학습 성과가 그래프로 기록됩니다…', W / 2, H / 2 + 4);
+      return;
+    }
+
+    const pad = 14;
+    const rewards = hist.map(h => h.reward);
+    const minR = Math.min(-1, ...rewards), maxR = Math.max(2, ...rewards);
+    const range = maxR - minR || 1;
+    const toY = v => H - pad - ((v - minR) / range) * (H - pad * 2);
+
+    const zy = toY(0);
+    chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    chartCtx.setLineDash([4, 4]);
+    chartCtx.beginPath(); chartCtx.moveTo(pad, zy); chartCtx.lineTo(W - pad, zy); chartCtx.stroke();
+    chartCtx.setLineDash([]);
+
+    const bw = (W - pad * 2) / Math.max(1, hist.length - 1);
+    for (let i = 0; i < hist.length; i++) {
+      const x = pad + i * bw;
+      const eh = Math.min(H - pad * 2, hist[i].eats * 11);
+      chartCtx.fillStyle = 'rgba(124, 255, 138, 0.18)';
+      chartCtx.fillRect(x - 2, H - pad - eh, 4, eh);
+    }
+
+    chartCtx.strokeStyle = '#4ff4ff'; chartCtx.lineWidth = 2;
+    chartCtx.beginPath();
+    for (let i = 0; i < hist.length; i++) {
+      const x = pad + (i / (hist.length - 1)) * (W - pad * 2);
+      const y = toY(hist[i].reward);
+      if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+    }
+    chartCtx.stroke();
+
+    const last = hist[hist.length - 1];
+    $('chartSummary').textContent = `최근 보상 ${last.reward >= 0 ? '+' : ''}${last.reward}/초 · 먹이 ${last.eats}개`;
+  }
+
+  // ---------- HUD Sync ----------
+  let lastNp = -1;
+  function syncHud() {
+    const st = Sim.state;
+    const ag = Sim.agent;
+    const info = getEvoInfo(st.evoLevel);
+    const evoEl = $('evoBadge');
+    evoEl.textContent = info.name;
+    evoEl.style.color = info.color;
+    evoEl.style.borderColor = info.color;
+
+    const prog = Sim.evoProgress();
+    $('evoProgFill').style.width = prog.pct + '%';
+    $('evoProgTxt').textContent = prog.pct >= 100 ? 'Lv.100 MAX' : `${prog.cur}/${prog.target}`;
+
+    $('mNp').textContent = st.np.toLocaleString('en-US');
+    if (st.np !== lastNp) {
+      lastNp = st.np;
+      const canBuy = SKILLS.some(sk => {
+        const lv = st.skills[sk.id] || 0;
+        return lv < sk.max && st.np >= sk.costs[lv];
+      });
+      $('skillDot').classList.toggle('show', canBuy);
+      if (!$('tabSkills').classList.contains('hidden')) renderSkills();
+    }
+
+    $('mTrain').textContent = ag.trainSteps.toLocaleString('en-US');
+    $('mEats').textContent = st.totalEats.toLocaleString('en-US');
+    $('mHits').textContent = st.totalHits.toLocaleString('en-US');
+    $('mLoss').textContent = ag.lastLoss.toFixed(2);
+
+    const epsPct = Math.round(ag.currentEpsilon * 100);
+    $('mEps').textContent = epsPct + '%';
+    if (ag.manualEpsilon === null) $('rngEps').value = epsPct;
+
+    const badge = $('modeBadge');
+    if (ag.wasExplore) { badge.textContent = '탐험 (시행착오)'; badge.classList.remove('exploit'); }
+    else { badge.textContent = '신경망 판단'; badge.classList.add('exploit'); }
+
+    const stage = Sim.getStage();
+    if (stage.mode === 'challenge') {
+      $('chTime').textContent = st.challenge.timeLeft.toFixed(1) + 's';
+      $('chEats').textContent = `${st.challenge.eats}/${stage.goalEats}`;
+      $('chHits').textContent = `${st.challenge.hits}/${stage.maxHits}`;
+    } else if (stage.mode === 'roguelike') {
+      const rg = st.rogue;
+      $('rgFloor').textContent = rg.floor + 'F' + (st.boss ? ' BOSS' : '');
+      const hearts = '❤'.repeat(Math.max(0, rg.hp)) + '🖤'.repeat(Math.max(0, rg.maxHp - rg.hp)) + (rg.shield > 0 ? ` 🛡×${rg.shield}` : '');
+      $('rgHearts').textContent = hearts;
+      $('rgGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
+      $('rgTime').textContent = rg.timeLeft.toFixed(1) + 's';
+      $('rgBest').textContent = Math.max(rg.bestFloor, rg.floor) + 'F';
+      // Group relics by type with counts so HUD stays compact
+      const relicSig = rg.relics.join(',');
+      if (relicSig !== lastRelicSig) {
+        lastRelicSig = relicSig;
+        const counts = new Map();
+        for (const id of rg.relics) counts.set(id, (counts.get(id) || 0) + 1);
+        let html = '';
+        for (const [id, cnt] of counts.entries()) {
+          const def = ROGUELIKE_RELICS.find(r => r.id === id);
+          if (!def) continue;
+          html += `<span class="relic-chip" title="${def.name} ×${cnt} — ${def.desc}">${def.icon}<span class="rc-cnt">×${cnt}</span></span>`;
+        }
+        $('rgRelics').innerHTML = html;
+      }
+    } else if (stage.mode === 'survival') {
+      const ePct = Math.round(st.creature.energy);
+      $('survWave').textContent = `WAVE ${st.surv.wave}`;
+      $('survEnergy').textContent = ePct + '%';
+      $('survEnergyBar').style.width = ePct + '%';
+      $('survEnergyBar').style.background = ePct > 30 ? 'linear-gradient(90deg,#4ff4ff,#7cff8a)' : '#ff4d6d';
+      $('survTime').textContent = st.surv.time.toFixed(1) + 's';
+      $('survScore').textContent = st.surv.score.toLocaleString('en-US');
+      $('survBest').textContent = `${st.surv.bestTime.toFixed(1)}s · W${st.surv.bestWave}`;
+    } else if (stage.mode === 'evo_lab') {
+      const alive = st.evoPop.filter(c => c.alive).length;
+      const left = Math.max(0, (st.evoGenDuration - st.evoGenTicks) / 60);
+      const curBest = st.evoPop.reduce((m, c) => Math.max(m, Math.round(c.fitness)), st.evoBestFitness);
+      $('evoGen').textContent = `Gen ${st.evoGen}`;
+      $('evoDiff').textContent = `Lv.${st.evoLabDiff} ${st.evoLabMapName}`;
+      $('evoAlive').textContent = `${alive}/${st.evoPop.length}`;
+      $('evoTimer').textContent = left.toFixed(1) + 's';
+      $('evoBest').textContent = curBest;
+    }
+
+    // Snack cooldown button state
+    const snackBtn = $('btnSnack');
+    if (st.snackCd > 0) {
+      snackBtn.disabled = true;
+      snackBtn.innerHTML = `🍬 ${Math.ceil(st.snackCd / 60)}s`;
+    } else {
+      snackBtn.disabled = stage.mode === 'evo_lab';
+      snackBtn.innerHTML = '🍬 간식 <kbd>R</kbd>';
+    }
+  }
+
+  let lastRelicSig = null;
+  Sim.on('raising', () => { if (!$('tabRaising').classList.contains('hidden')) renderRaising(); });
+  Sim.on('missionClear', ({ label, reward }) => toast(`🎯 미션 완료! [${label}] (+${reward} NP)`));
+  Sim.on('achievement', a => toast(`🏅 훈장 획득! ${a.icon} ${a.name} (+${a.np} NP)`));
+
+  // ---------- Loop ----------
+  let frameCount = 0;
+  function loop() {
+    const steps = Sim.state.speed;
+    for (let i = 0; i < steps; i++) {
+      if (Sim.state.challenge.active && Sim.state.challenge.result) break;
+      Sim.stepPhysics();
+    }
+    Sim.renderArena(arenaCtx);
+    if (frameCount % 3 === 0) {
+      if (!$('tabBrain').classList.contains('hidden')) drawNetwork();
+      if (!$('tabRaising').classList.contains('hidden') && frameCount % 15 === 0) renderRaising();
+      syncHud();
+    }
+    frameCount++;
+    requestAnimationFrame(loop);
+  }
+
+  renderStages();
+  renderSkills();
+  renderRaising();
+  drawChart();
+  syncHud();
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
