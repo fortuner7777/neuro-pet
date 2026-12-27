@@ -12,6 +12,13 @@ const STAGES = [
     foodCount: 11, superChance: 0.18, hazards: 4, movingHazards: 0, walls: [],
   },
   {
+    id: 'tower',
+    name: '🗼 도전의 탑',
+    desc: '개입 불가! 1차로 훈련시킨 AI의 순수 뇌 실력으로 100층까지 돌파하세요. 막힌 층은 원클릭 특훈 가능!',
+    mode: 'tower',
+    foodCount: 10, superChance: 0.2, hazards: 3, movingHazards: 1, walls: [],
+  },
+  {
     id: 'roguelike',
     name: '⚔ 로그라이크',
     desc: '학습시킨 AI로 층마다 던전을 돌파하고 유물(3택 1)을 모으세요! 5층마다 보스 등장!',
@@ -175,8 +182,31 @@ const MISSION_POOL = [
   { type: 'floor',   label: n => `로그라이크 ${n}층 돌파하기`,    targets: [1, 2, 3],    reward: [14, 22, 32] },
 ];
 
-const SAVE_KEY = 'rlCreatureBrain_v8';
-const LEGACY_SAVE_KEYS = ['rlCreatureBrain_v7', 'rlCreatureBrain_v6', 'rlCreatureBrain_v5', 'rlCreatureBrain_v2'];
+const TOWER_TIERS = [
+  { minFloor: 86, name: '그랜드마스터', icon: '👑', color: '#ffd166' },
+  { minFloor: 71, name: '마스터',       icon: '🔥', color: '#ff6b9d' },
+  { minFloor: 51, name: '다이아',       icon: '💎', color: '#4ff4ff' },
+  { minFloor: 36, name: '플래티넘',     icon: '💠', color: '#72efdd' },
+  { minFloor: 21, name: '골드',         icon: '🥇', color: '#fbbf24' },
+  { minFloor: 11, name: '실버',         icon: '🥈', color: '#cbd5e1' },
+  { minFloor: 1,  name: '브론즈',       icon: '🥉', color: '#cd7f32' },
+];
+
+const STAGE_MODIFIERS = {
+  fog:     { id: 'fog',     icon: '🌫️', name: '안개 구역', desc: '시야 30% 감소' },
+  turbo:   { id: 'turbo',   icon: '⚡',  name: '가속 지대', desc: '전체 속도 1.32배' },
+  poison:  { id: 'poison',  icon: '☠️', name: '독 데이터', desc: '보라색 함정 데이터 출현' },
+  hunter:  { id: 'hunter',  icon: '👁️', name: '헌터 추격', desc: '추적 헌터 드론 출현' },
+  gravity: { id: 'gravity', icon: '🧲', name: '중력장',    desc: '중앙 소용돌이 인력' },
+};
+
+function getTowerTier(floor) {
+  for (const t of TOWER_TIERS) if (floor >= t.minFloor) return t;
+  return TOWER_TIERS[TOWER_TIERS.length - 1];
+}
+
+const SAVE_KEY = 'rlCreatureBrain_v9';
+const LEGACY_SAVE_KEYS = ['rlCreatureBrain_v8', 'rlCreatureBrain_v7', 'rlCreatureBrain_v6', 'rlCreatureBrain_v5', 'rlCreatureBrain_v2'];
 const BASE_OBS = 22;
 
 const Sim = (() => {
@@ -261,6 +291,30 @@ const Sim = (() => {
       waveTimer: 0,
     },
 
+    // 100F AI Challenge Tower + Drill Mode state
+    tower: {
+      active: false,
+      drill: false, // true = 1-click weakness drill (live training ON!)
+      over: false,
+      clearedAll: false,
+      floor: 1,
+      bestFloor: 0,
+      hp: 3,
+      maxHp: 3,
+      eats: 0,
+      goal: 7,
+      timeLeft: 30,
+      runNp: 0,
+      nearMisses: 0,
+      failReasons: { wall: 0, firewall: 0, drone: 0, hunter: 0, poison: 0, boss: 0, timeout: 0 },
+    },
+    activeMods: [], // active STAGE_MODIFIERS ids for current floor/wave
+    nearMissCd: 0,
+    nearMissCombo: 0,
+    thought: '',
+    thoughtColor: '#4ff4ff',
+    thoughtTimer: 0,
+
     // Learning curve
     windowReward: 0, windowEats: 0, windowHits: 0, windowTicks: 0,
     history: [],
@@ -276,6 +330,7 @@ const Sim = (() => {
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function hasMod(id) { return state.activeMods.includes(id); }
 
   // ---------- Relic & Skill Effective Stats ----------
   function relicCount(id) {
@@ -284,7 +339,10 @@ const Sim = (() => {
     for (const r of state.rogue.relics) if (r === id) n++;
     return n;
   }
-  function rayLen() { return 240 + state.skills.vision * 35 + relicCount('eagleeye') * 85; }
+  function rayLen() {
+    const base = 240 + state.skills.vision * 35 + relicCount('eagleeye') * 85;
+    return hasMod('fog') ? base * 0.70 : base;
+  }
   function agilityMult() { return (1 + state.skills.agility * 0.10) * (1 + relicCount('overclock') * 0.16); }
   function allowedActions() { return state.skills.dash > 0 ? 6 : 5; }
   function dashCooldownTicks() { return Math.max(22, 56 - (state.skills.dash - 1) * 14); }
@@ -328,7 +386,7 @@ const Sim = (() => {
     emit('raising');
   }
   function dropGoldenSnack() {
-    if (state.snackCd > 0) return false;
+    if (state.snackCd > 0 || isPureTower()) return false;
     const c = state.creature;
     const tx = clamp(c.x + Math.cos(c.angle) * 105, 30, WORLD_W - 30);
     const ty = clamp(c.y + Math.sin(c.angle) * 105, 30, WORLD_H - 30);
@@ -471,29 +529,32 @@ const Sim = (() => {
     return { x: rand(pad, WORLD_W - pad), y: rand(pad, WORLD_H - pad) };
   }
 
-  function spawnFood(x, y, superFood = null) {
+  function spawnFood(x, y, superFood = null, isPoison = false) {
     const stage = getStage();
     const pos = (x !== undefined && y !== undefined) ? { x, y } : findFreePos(36, 65);
     const goldBoost = relicCount('goldalgo') > 0 ? 2 : 1;
-    const isSuper = superFood !== null ? superFood : Math.random() < Math.min(0.65, (stage.superChance || 0.18) * goldBoost);
+    const isSuper = isPoison ? false : (superFood !== null ? superFood : Math.random() < Math.min(0.65, (stage.superChance || 0.18) * goldBoost));
     state.foods.push({
       x: clamp(pos.x, 22, WORLD_W - 22),
       y: clamp(pos.y, 22, WORLD_H - 22),
-      r: isSuper ? 12 : 9, isSuper, pulse: rand(0, Math.PI * 2),
+      r: isPoison ? 11 : (isSuper ? 12 : 9), isSuper, isPoison: !!isPoison, pulse: rand(0, Math.PI * 2),
     });
   }
 
-  function spawnHazard(x, y, moving = false, spdMult = 1.0) {
-    const pos = (x !== undefined && y !== undefined) ? { x, y } : findFreePos(55, 115);
+  function spawnHazard(x, y, moving = false, spdMult = 1.0, isHunter = false) {
+    const pos = (x !== undefined && y !== undefined) ? { x, y } : findFreePos(55, isHunter ? 180 : 115);
     const ang = rand(0, Math.PI * 2);
     const slow = Math.pow(0.8, relicCount('chronos'));
-    const spd = moving ? rand(1.15, 1.8) * spdMult * slow : 0;
+    const turboBoost = hasMod('turbo') ? 1.32 : 1.0;
+    const spd = (moving || isHunter) ? rand(1.15, 1.8) * spdMult * slow * turboBoost : 0;
     state.hazards.push({
       x: clamp(pos.x, 28, WORLD_W - 28),
       y: clamp(pos.y, 28, WORLD_H - 28),
-      r: moving ? 15 : 17,
+      r: isHunter ? 16 : (moving ? 15 : 17),
       vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      moving, rot: rand(0, Math.PI * 2),
+      moving: moving || isHunter, isHunter: !!isHunter,
+      hunterSpd: isHunter ? (1.28 + Math.min(0.8, spdMult * 0.2)) * turboBoost : 0,
+      rot: rand(0, Math.PI * 2),
     });
   }
 
@@ -503,6 +564,90 @@ const Sim = (() => {
   }
 
   function getStage() { return STAGES.find(s => s.id === state.stageId) || STAGES[0]; }
+
+  // ---------- 100F AI Challenge Tower & Weakness Drill Builder ----------
+  const MOD_POOL = ['fog', 'turbo', 'poison', 'hunter', 'gravity'];
+  function towerModsForFloor(floor) {
+    if (floor < 3) return [];
+    const mods = [];
+    const m1 = MOD_POOL[(floor - 3) % MOD_POOL.length];
+    mods.push(m1);
+    if (floor >= 26) {
+      const m2 = MOD_POOL[(floor + 1) % MOD_POOL.length];
+      if (m2 !== m1) mods.push(m2);
+    }
+    return mods;
+  }
+
+  function setupTowerFloor(floor, drill = false) {
+    state.tower.floor = floor;
+    state.tower.drill = !!drill;
+    state.tower.active = true;
+    state.tower.over = false;
+    state.tower.clearedAll = false;
+    state.tower.eats = 0;
+    const isBoss = floor % 5 === 0;
+    state.tower.goal = isBoss ? (8 + Math.min(14, Math.floor(floor / 5) * 2)) : (6 + Math.min(12, Math.floor(floor / 4)));
+    state.tower.timeLeft = isBoss ? 40 : Math.max(24, 34 - Math.floor(floor / 12));
+    state.activeMods = towerModsForFloor(floor);
+
+    const layout = SURV_LAYOUTS[(floor - 1) % SURV_LAYOUTS.length];
+    state.walls = layout.walls.map(w => ({ ...w }));
+    state.foods = []; state.hazards = []; state.boss = null; state.beams = [];
+    state.particles = []; state.floaters = []; state.rings = []; state.dangerZones = [];
+
+    const c = makeCreature(120, WORLD_H / 2);
+    if (pointInWall(c.x, c.y, 26)) { c.x = 70; c.y = 85; }
+    state.creature = c;
+
+    const staticH = Math.min(8, 2 + Math.floor(floor / 8));
+    const movingH = Math.min(7, 1 + Math.floor(floor / 6));
+    const spdMult = 1 + Math.min(1.1, (floor - 1) * 0.022);
+    for (let i = 0; i < staticH; i++) spawnHazard(undefined, undefined, false);
+    for (let i = 0; i < movingH; i++) spawnHazard(undefined, undefined, true, spdMult);
+    if (hasMod('hunter')) spawnHazard(WORLD_W - 110, WORLD_H / 2, true, spdMult, true);
+
+    if (isBoss) {
+      const bHp = state.tower.goal;
+      state.boss = {
+        x: WORLD_W * 0.72, y: WORLD_H * 0.5, r: 34,
+        vx: 1.5 + Math.min(1.5, floor * 0.02), vy: 1.2 + Math.min(1.3, floor * 0.018),
+        hp: bHp, maxHp: bHp, rot: 0, hitFlash: 0,
+      };
+    }
+
+    for (let i = 0; i < 10; i++) spawnFood();
+    if (hasMod('poison')) {
+      const pCount = floor >= 40 ? 4 : 3;
+      for (let i = 0; i < pCount; i++) spawnFood(undefined, undefined, false, true);
+    }
+
+    const s0 = senseFor(c);
+    c.lastState.set(s0);
+    c.lastAction = agent.act(s0, allowedActions(), !drill);
+    c.prevFoodDist = nearestFoodFor(c).dist;
+
+    const tier = getTowerTier(floor);
+    const modTxt = state.activeMods.length ? ' · ' + state.activeMods.map(id => STAGE_MODIFIERS[id].icon + STAGE_MODIFIERS[id].name).join(' + ') : '';
+    addFloater(
+      WORLD_W / 2, 108,
+      drill ? `🏋️ ${floor}F 집중 특훈장 (실시간 학습 ON)${modTxt}` : `🗼 ${floor}F [${tier.icon} ${tier.name}]${isBoss ? ' · 👹 BOSS' : ''}${modTxt}`,
+      drill ? '#7cff8a' : tier.color
+    );
+    emit('tower'); emit('stats');
+  }
+
+  function startTowerRun(startFloor = 1, drill = false) {
+    state.stageId = 'tower';
+    state.rogue.active = false; state.rogue.over = false; state.rogue.pausedForRelic = false;
+    state.evoPop = [];
+    state.tower.hp = 3; state.tower.maxHp = 3;
+    state.tower.runNp = 0; state.tower.nearMisses = 0;
+    state.tower.failReasons = { wall: 0, firewall: 0, drone: 0, hunter: 0, poison: 0, boss: 0, timeout: 0 };
+    state.nearMissCombo = 0; state.nearMissCd = 0;
+    setupTowerFloor(Math.max(1, Math.min(100, startFloor)), drill);
+    emit('stageChanged', getStage());
+  }
 
   // ---------- Roguelike Dungeon Floor Builder ----------
   function startRoguelikeRun() {
@@ -691,11 +836,19 @@ const Sim = (() => {
     state.rogue.active = false;
     state.rogue.pausedForRelic = false;
     state.rogue.over = false;
+    state.tower.active = false;
+    state.tower.drill = false;
+    state.tower.over = false;
+    state.activeMods = [];
     state.boss = null;
     state.beams = [];
     state.ghostWalls = []; state.ghostTimer = 0; state.dangerZones = [];
     state.particles = []; state.floaters = []; state.rings = [];
 
+    if (stage.mode === 'tower') {
+      startTowerRun(1, false);
+      return;
+    }
     if (stage.mode === 'roguelike') {
       startRoguelikeRun();
       emit('stageChanged', stage);
@@ -779,7 +932,11 @@ const Sim = (() => {
   }
   function nearestFoodFor(c) {
     let best = null, bestD = Infinity;
-    for (const f of state.foods) { const d = Math.hypot(f.x - c.x, f.y - c.y); if (d < bestD) { bestD = d; best = f; } }
+    for (const f of state.foods) {
+      if (f.isPoison) continue;
+      const d = Math.hypot(f.x - c.x, f.y - c.y);
+      if (d < bestD) { bestD = d; best = f; }
+    }
     return { food: best, dist: best ? bestD : 300 };
   }
   function nearestDangerFor(c) {
@@ -796,6 +953,11 @@ const Sim = (() => {
     for (const h of state.hazards) {
       const d = Math.max(0, Math.hypot(h.x - c.x, h.y - c.y) - h.r);
       if (d < bestD) { bestD = d; bestX = h.x; bestY = h.y; bestVx = h.vx || 0; bestVy = h.vy || 0; }
+    }
+    for (const f of state.foods) {
+      if (!f.isPoison) continue;
+      const d = Math.max(0, Math.hypot(f.x - c.x, f.y - c.y) - f.r);
+      if (d < bestD) { bestD = d; bestX = f.x; bestY = f.y; bestVx = 0; bestVy = 0; }
     }
     if (state.boss && state.boss.hp > 0) {
       const d = Math.max(0, Math.hypot(state.boss.x - c.x, state.boss.y - c.y) - state.boss.r);
@@ -819,10 +981,11 @@ const Sim = (() => {
       if (dy < -1e-5) dangerD = Math.min(dangerD, -c.y / dy);
       for (const w of state.walls) { const d = rayRectDist(c.x, c.y, dx, dy, w.x, w.y, w.w, w.h, maxLen); if (d < dangerD) dangerD = d; }
       for (const h of state.hazards) { const d = rayCircleDist(c.x, c.y, dx, dy, h.x, h.y, h.r + 5); if (d < dangerD) dangerD = d; }
+      for (const f of state.foods) { if (f.isPoison) { const d = rayCircleDist(c.x, c.y, dx, dy, f.x, f.y, f.r + 5); if (d < dangerD) dangerD = d; } }
       if (state.boss && state.boss.hp > 0) { const d = rayCircleDist(c.x, c.y, dx, dy, state.boss.x, state.boss.y, state.boss.r + 6); if (d < dangerD) dangerD = d; }
 
       let foodD = maxLen;
-      for (const f of state.foods) { const d = rayCircleDist(c.x, c.y, dx, dy, f.x, f.y, f.r + 7); if (d < foodD && d < dangerD) foodD = d; }
+      for (const f of state.foods) { if (!f.isPoison) { const d = rayCircleDist(c.x, c.y, dx, dy, f.x, f.y, f.r + 7); if (d < foodD && d < dangerD) foodD = d; } }
 
       cur[i] = foodD < maxLen ? Math.pow(1 - foodD / maxLen, 1.35) : 0;
       cur[7 + i] = dangerD < maxLen ? Math.pow(1 - dangerD / maxLen, 1.75) : 0;
@@ -945,8 +1108,9 @@ const Sim = (() => {
   }
 
   // ---------- Trainer Actions ----------
+  function isPureTower() { return getStage().mode === 'tower' && !state.tower.drill; }
   function praise() {
-    if (getStage().mode === 'evo_lab') return;
+    if (getStage().mode === 'evo_lab' || isPureTower()) return;
     const c = state.creature;
     agent.injectHumanReward(3.5, 14);
     state.totalPraises++; state.windowReward += 3.5;
@@ -957,7 +1121,7 @@ const Sim = (() => {
     Sound.praise(); emit('stats');
   }
   function scold() {
-    if (getStage().mode === 'evo_lab') return;
+    if (getStage().mode === 'evo_lab' || isPureTower()) return;
     const c = state.creature;
     agent.injectHumanReward(-4.0, 14);
     state.totalScolds++; state.windowReward -= 4.0;
@@ -996,11 +1160,19 @@ const Sim = (() => {
     c.angle += c.angVel;
 
     const dashBoost = c.dashTimer > 0 ? (1.65 + (state.skills.dash - 1) * 0.15) : 1.0;
-    const baseTargetSpd = (act === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[act]) * (0.95 + (agi - 1) * 0.65) * dashBoost;
+    const turboBoost = hasMod('turbo') ? 1.32 : 1.0;
+    const baseTargetSpd = (act === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[act]) * (0.95 + (agi - 1) * 0.65) * dashBoost * turboBoost;
     c.curSpeed += (baseTargetSpd - c.curSpeed) * 0.28;
 
-    c.x += Math.cos(c.angle) * c.curSpeed;
-    c.y += Math.sin(c.angle) * c.curSpeed;
+    c.vx = Math.cos(c.angle) * c.curSpeed;
+    c.vy = Math.sin(c.angle) * c.curSpeed;
+    if (hasMod('gravity')) {
+      const gx = WORLD_W * 0.5 - c.x, gy = WORLD_H * 0.5 - c.y;
+      const gd = Math.hypot(gx, gy);
+      if (gd > 26) { c.vx += (gx / gd) * 0.48; c.vy += (gy / gd) * 0.48; }
+    }
+    c.x += c.vx;
+    c.y += c.vy;
     c.tailPhase += c.curSpeed * 0.13;
     if (c.invuln > 0) c.invuln--;
     if (c.moodTimer > 0) { c.moodTimer--; if (c.moodTimer === 0) c.mood = 0; }
@@ -1025,6 +1197,7 @@ const Sim = (() => {
     const magR = magnetRadius();
     if (magR > 0 && isMain) {
       for (const f of state.foods) {
+        if (f.isPoison) continue;
         const dx = c.x - f.x, dy = c.y - f.y, d = Math.hypot(dx, dy);
         if (d < magR && d > 1) { const pull = (1 - d / magR) * (1.3 + state.skills.magnet * 0.45); f.x += (dx / d) * pull; f.y += (dy / d) * pull; }
       }
@@ -1041,15 +1214,23 @@ const Sim = (() => {
   function stepPhysics() {
     const stage = getStage();
     if (stage.mode === 'roguelike' && (state.rogue.pausedForRelic || state.rogue.over)) return;
+    if (stage.mode === 'tower' && state.tower.over) return;
     if (stage.mode === 'survival' && state.surv.over) return;
     if (stage.mode === 'challenge' && state.challenge.result) return;
 
     state.tick++;
 
-    // Update hazards
+    // Update hazards (including homing Hunter drones!)
     for (const h of state.hazards) {
-      h.rot += h.moving ? 0.05 : 0.015;
+      h.rot += h.isHunter ? 0.09 : (h.moving ? 0.05 : 0.015);
       if (!h.moving) continue;
+      if (h.isHunter && state.creature) {
+        const tx = state.creature.x - h.x, ty = state.creature.y - h.y;
+        const td = Math.hypot(tx, ty) || 1;
+        const spd = h.hunterSpd || 1.45;
+        h.vx += ((tx / td) * spd - h.vx) * 0.06;
+        h.vy += ((ty / td) * spd - h.vy) * 0.06;
+      }
       h.x += h.vx; h.y += h.vy;
       if (h.x < h.r + 8 || h.x > WORLD_W - h.r - 8) { h.vx *= -1; h.x = clamp(h.x, h.r + 8, WORLD_W - h.r - 8); }
       if (h.y < h.r + 8 || h.y > WORLD_H - h.r - 8) { h.vy *= -1; h.y = clamp(h.y, h.r + 8, WORLD_H - h.r - 8); }
@@ -1126,7 +1307,33 @@ const Sim = (() => {
     if (aliveCount === 0 || state.evoGenTicks >= state.evoGenDuration) nextEvoGeneration();
   }
 
-  function handleDamageToMain(hx, hy, stepRRef) {
+  function finishTowerRun(clearedAll, mainReason) {
+    state.tower.over = true;
+    state.tower.clearedAll = !!clearedAll;
+    const reached = clearedAll ? 100 : state.tower.floor;
+    if (reached > state.tower.bestFloor) state.tower.bestFloor = reached;
+    saveBrain();
+    if (clearedAll) Sound.clear(); else Sound.scold();
+    const fr = state.tower.failReasons;
+    const labels = {
+      drone: '이동 드론 충돌', hunter: '헌터 추격 피격', firewall: '방화벽 충돌',
+      poison: '독 데이터 섭취', boss: '보스 충돌', wall: '벽 충돌', timeout: '제한 시간 초과',
+    };
+    const breakdown = Object.keys(fr).filter(k => fr[k] > 0).map(k => `${labels[k]} ${fr[k]}회`);
+    emit('towerEnd', {
+      clearedAll: !!clearedAll,
+      floor: state.tower.floor,
+      bestFloor: state.tower.bestFloor,
+      tier: getTowerTier(reached),
+      reason: mainReason,
+      breakdown,
+      runNp: state.tower.runNp,
+      nearMisses: state.tower.nearMisses,
+      mods: state.activeMods.map(id => STAGE_MODIFIERS[id]),
+    });
+  }
+
+  function handleDamageToMain(hx, hy, stepRRef, reasonKey = 'firewall') {
     const c = state.creature;
     const stage = getStage();
     c.invuln = 30;
@@ -1148,6 +1355,7 @@ const Sim = (() => {
     stepRRef.r -= 8.5 * pers.hazardMult;
     state.totalHits++; state.windowHits++;
     state.noHitSec = 0;
+    state.nearMissCombo = 0;
     c.mood = -1; c.moodTimer = 30;
     addBurst(hx, hy, '#ff4d6d', 16, 4.2);
     addRing(hx, hy, '#ff4d6d', 52);
@@ -1156,6 +1364,13 @@ const Sim = (() => {
 
     if (stage.mode === 'survival') c.energy = Math.max(0, c.energy - 22);
     if (stage.mode === 'challenge' && !state.challenge.result) state.challenge.hits++;
+    if (stage.mode === 'tower' && !state.tower.drill) {
+      if (state.tower.failReasons[reasonKey] !== undefined) state.tower.failReasons[reasonKey]++;
+      state.tower.hp--;
+      if (state.tower.hp <= 0) {
+        finishTowerRun(false, '체력 고갈');
+      }
+    }
     if (stage.mode === 'roguelike') {
       state.rogue.hp--;
       if (state.rogue.hp <= 0) {
@@ -1171,6 +1386,8 @@ const Sim = (() => {
     const c = state.creature;
     const pers = getPersonality();
     if (state.snackCd > 0) state.snackCd--;
+    if (state.nearMissCd > 0) state.nearMissCd--;
+    if (state.thoughtTimer > 0) state.thoughtTimer--;
     state.noHitSec += 1 / 60;
     if (state.tick % 60 === 0) {
       progressMissions('nohit', Math.floor(state.noHitSec), true);
@@ -1180,10 +1397,31 @@ const Sim = (() => {
     const hitWall = moveCreaturePhysics(c, true);
     const stepRRef = { r: -0.012 };
 
-    if (hitWall) { stepRRef.r -= 1.4 * pers.hazardMult; addBurst(c.x, c.y, '#ff8fa3', 4, 2); }
+    if (hitWall) {
+      stepRRef.r -= 1.4 * pers.hazardMult;
+      addBurst(c.x, c.y, '#ff8fa3', 4, 2);
+      if (stage.mode === 'tower' && !state.tower.drill) state.tower.failReasons.wall++;
+    }
+
+    // Proximity penalty + NEAR MISS spectacle detector!
+    let closestThreatD = Infinity;
+    let closestThreatIsMoving = false;
     for (const h of state.hazards) {
       const d = Math.hypot(h.x - c.x, h.y - c.y) - (c.r + h.r);
+      if (d < closestThreatD) { closestThreatD = d; closestThreatIsMoving = h.moving; }
       if (d < 24 && d > 0) stepRRef.r -= 0.085 * pers.proxMult * (1 - d / 24);
+    }
+    if (closestThreatD > 1.5 && closestThreatD < 21 && c.invuln <= 0 && state.nearMissCd <= 0 && c.curSpeed > 2.2) {
+      state.nearMissCd = 48;
+      state.nearMissCombo++;
+      state.np += 1;
+      if (stage.mode === 'tower') { state.tower.nearMisses++; state.tower.runNp += 1; }
+      if (stage.mode === 'survival') state.surv.score += 15 * Math.min(5, state.nearMissCombo);
+      addRing(c.x, c.y, '#72efdd', 48);
+      addFloater(c.x, c.y - 24, `✨ NEAR MISS ×${state.nearMissCombo}!`, '#72efdd');
+      state.thought = '⚡ 아슬아슬 회피!';
+      state.thoughtColor = '#72efdd';
+      state.thoughtTimer = 38;
     }
 
     const nf = nearestFoodFor(c);
@@ -1191,10 +1429,20 @@ const Sim = (() => {
     if (Math.abs(deltaDist) < 45) stepRRef.r += deltaDist * 0.042 * pers.approachMult;
     c.prevFoodDist = nf.dist;
 
-    // Food collision
+    // Food & Poison Data collision
     for (let i = state.foods.length - 1; i >= 0; i--) {
       const f = state.foods[i];
       if (Math.hypot(f.x - c.x, f.y - c.y) < c.r + f.r) {
+        if (f.isPoison) {
+          addBurst(f.x, f.y, '#c77dff', 18, 4.2);
+          addFloater(f.x, f.y - 12, '☠ 독 데이터!', '#c77dff');
+          handleDamageToMain(f.x, f.y, stepRRef, 'poison');
+          state.foods.splice(i, 1);
+          if (hasMod('poison')) spawnFood(undefined, undefined, false, true);
+          if (state.rogue.over || state.tower.over) return;
+          continue;
+        }
+
         const rVal = (f.isSuper ? 9.5 : 5.5) * pers.foodMult;
         stepRRef.r += rVal;
         state.totalEats++; state.windowEats++;
@@ -1202,6 +1450,7 @@ const Sim = (() => {
         const npGain = (f.isSuper ? 3 : 1) * (relicCount('goldalgo') > 0 ? 2 : 1);
         state.np += npGain;
         if (stage.mode === 'roguelike') state.rogue.runNp += npGain;
+        if (stage.mode === 'tower') state.tower.runNp += npGain;
 
         c.mood = 1; c.moodTimer = 22;
         addBurst(f.x, f.y, f.isSuper ? '#ffd166' : '#4ff4ff', f.isSuper ? 18 : 11, 3.8);
@@ -1225,9 +1474,10 @@ const Sim = (() => {
           if (state.surv.score > state.surv.bestScore) state.surv.bestScore = state.surv.score;
         }
         if (stage.mode === 'challenge' && !state.challenge.result) state.challenge.eats++;
-        if (stage.mode === 'roguelike') {
+        if (stage.mode === 'roguelike' || stage.mode === 'tower') {
           const dmg = f.isSuper ? 2 : 1;
-          state.rogue.eats += dmg;
+          if (stage.mode === 'roguelike') state.rogue.eats += dmg;
+          else state.tower.eats += dmg;
           if (state.boss && state.boss.hp > 0) {
             state.boss.hp = Math.max(0, state.boss.hp - dmg);
             state.boss.hitFlash = 10;
@@ -1237,7 +1487,8 @@ const Sim = (() => {
         }
 
         state.foods.splice(i, 1);
-        if (state.foods.length < stage.foodCount) spawnFood();
+        const normalFoodCount = state.foods.filter(x => !x.isPoison).length;
+        if (normalFoodCount < stage.foodCount) spawnFood();
         c.prevFoodDist = nearestFoodFor(c).dist;
         checkEvolution();
       }
@@ -1246,13 +1497,51 @@ const Sim = (() => {
     // Hazard & Boss collision
     for (const h of state.hazards) {
       if (c.invuln <= 0 && Math.hypot(h.x - c.x, h.y - c.y) < c.r + h.r) {
-        handleDamageToMain(h.x, h.y, stepRRef);
-        if (state.rogue.over) return;
+        const rk = h.isHunter ? 'hunter' : (h.moving ? 'drone' : 'firewall');
+        handleDamageToMain(h.x, h.y, stepRRef, rk);
+        if (state.rogue.over || state.tower.over) return;
       }
     }
     if (state.boss && state.boss.hp > 0 && c.invuln <= 0 && Math.hypot(state.boss.x - c.x, state.boss.y - c.y) < c.r + state.boss.r) {
-      handleDamageToMain(state.boss.x, state.boss.y, stepRRef);
-      if (state.rogue.over) return;
+      handleDamageToMain(state.boss.x, state.boss.y, stepRRef, 'boss');
+      if (state.rogue.over || state.tower.over) return;
+    }
+
+    // 100F Challenge Tower Floor Clear / Timeout / Drill Loop
+    if (stage.mode === 'tower' && !state.tower.over) {
+      const cleared = state.boss ? state.boss.hp <= 0 : state.tower.eats >= state.tower.goal;
+      if (state.tower.drill) {
+        if (cleared) {
+          addFloater(WORLD_W / 2, 136, `🏋️ ${state.tower.floor}F 패턴 클리어! 반복 특훈 계속…`, '#7cff8a');
+          Sound.praise();
+          setupTowerFloor(state.tower.floor, true);
+          return;
+        }
+      } else {
+        state.tower.timeLeft -= 1 / 60;
+        if (cleared) {
+          if (state.boss) addBurst(state.boss.x, state.boss.y, '#ffd166', 40, 6);
+          const bonusNp = 5 + Math.floor(state.tower.floor / 2);
+          state.np += bonusNp;
+          state.tower.runNp += bonusNp;
+          if (state.tower.floor > state.tower.bestFloor) state.tower.bestFloor = state.tower.floor;
+          progressMissions('floor', 1);
+          checkAchievements();
+          if (state.tower.floor >= 100) {
+            finishTowerRun(true, '100층 완전 정복!');
+          } else {
+            Sound.eatSuper();
+            setupTowerFloor(state.tower.floor + 1, false);
+          }
+          return;
+        }
+        if (state.tower.timeLeft <= 0) {
+          state.tower.timeLeft = 0;
+          state.tower.failReasons.timeout++;
+          finishTowerRun(false, '제한 시간 초과');
+          return;
+        }
+      }
     }
 
     // Roguelike Floor Clear / Timeout check
@@ -1276,19 +1565,17 @@ const Sim = (() => {
       }
     }
 
-    // Wave-Escalating Survival Mode (Dynamic Morphing Maps + Telegraphed Danger Zones!)
+    // Wave-Escalating Survival Mode (Dynamic Morphing Maps + Modifiers + Telegraphed Danger Zones!)
     if (stage.mode === 'survival') {
       state.surv.time += 1 / 60;
       state.surv.waveTimer += 1 / 60;
       if (state.surv.time > state.surv.bestTime) state.surv.bestTime = state.surv.time;
 
-      // Solidify ghost walls after 2-second hologram warning
       if (state.ghostTimer > 0) {
         state.ghostTimer--;
         if (state.ghostTimer === 0 && state.ghostWalls.length) {
           state.walls = state.ghostWalls.map(w => ({ ...w }));
           state.ghostWalls = [];
-          // Push creature safely out if overlapping a newly solidified wall
           for (const w of state.walls) {
             if (c.x >= w.x - c.r && c.x <= w.x + w.w + c.r && c.y >= w.y - c.r && c.y <= w.y + w.h + c.r) {
               c.y = w.y - c.r - 8;
@@ -1298,7 +1585,6 @@ const Sim = (() => {
         }
       }
 
-      // Telegraphed pulsing danger zones on Wave 3+
       if (state.surv.wave >= 3 && state.tick % Math.max(110, 220 - state.surv.wave * 15) === 0 && state.dangerZones.length < 3) {
         const pos = findFreePos(80, 30);
         state.dangerZones.push({ x: pos.x, y: pos.y, r: 58, t: 0, dur: 115 });
@@ -1310,7 +1596,7 @@ const Sim = (() => {
           addRing(z.x, z.y, '#ff4d6d', z.r * 1.35);
           addBurst(z.x, z.y, '#ff4d6d', 16, 4.5);
           if (c.invuln <= 0 && Math.hypot(c.x - z.x, c.y - z.y) < z.r + c.r * 0.6) {
-            handleDamageToMain(z.x, z.y, stepRRef);
+            handleDamageToMain(z.x, z.y, stepRRef, 'firewall');
           }
           state.dangerZones.splice(i, 1);
         }
@@ -1324,23 +1610,34 @@ const Sim = (() => {
         if (state.surv.score > state.surv.bestScore) state.surv.bestScore = state.surv.score;
         if (state.hazards.length < 13) spawnHazard(undefined, undefined, true, 1 + state.surv.wave * 0.06);
 
-        // Morph map layout dynamically every wave!
+        // Rotate Stage Modifier from Wave 2+!
+        const modId = MOD_POOL[(state.surv.wave - 2) % MOD_POOL.length];
+        state.activeMods = [modId];
+        if (modId === 'poison' && state.foods.filter(x => x.isPoison).length < 3) {
+          spawnFood(undefined, undefined, false, true);
+          spawnFood(undefined, undefined, false, true);
+        }
+        if (modId === 'hunter' && !state.hazards.some(h => h.isHunter)) {
+          spawnHazard(undefined, undefined, true, 1.1, true);
+        }
+
         const layoutIdx = Math.min(SURV_LAYOUTS.length - 1, (state.surv.wave - 1) % SURV_LAYOUTS.length);
         const layout = SURV_LAYOUTS[layoutIdx];
         if (layout.walls.length > 0) {
           state.ghostWalls = layout.walls.map(w => ({ ...w }));
-          state.ghostTimer = 120; // 2s hologram warning before walls solidify
+          state.ghostTimer = 120;
         } else {
           state.walls = [];
           state.ghostWalls = [];
         }
 
+        const mObj = STAGE_MODIFIERS[modId];
         if (state.surv.wave % 3 === 0) {
           for (let k = 0; k < 5; k++) spawnFood(undefined, undefined, k < 2);
-          addFloater(WORLD_W / 2, 108, `⚡ WAVE ${state.surv.wave} [${layout.name}] — 데이터 폭풍!`, '#ffd166');
+          addFloater(WORLD_W / 2, 108, `⚡ WAVE ${state.surv.wave} [${layout.name}] · ${mObj.icon} ${mObj.name}!`, '#ffd166');
           Sound.eatSuper();
         } else {
-          addFloater(WORLD_W / 2, 108, `🔥 WAVE ${state.surv.wave} — 맵 변형: ${layout.name}!`, '#ff4d6d');
+          addFloater(WORLD_W / 2, 108, `🔥 WAVE ${state.surv.wave} [${layout.name}] · ${mObj.icon} ${mObj.name}`, '#ff4d6d');
           Sound.praise();
         }
       }
@@ -1356,27 +1653,42 @@ const Sim = (() => {
       }
     }
 
-    if (stage.mode === 'sandbox' && state.foods.length < 3) spawnFood();
+    if (stage.mode === 'sandbox' && state.foods.filter(x => !x.isPoison).length < 3) spawnFood();
 
     state.accumReward += stepRRef.r;
     state.windowReward += stepRRef.r;
     state.windowTicks++;
 
-    // 30Hz RL Decision & Throttled 10x Brain Training (keeps 39k-param net silky 60fps!)
+    // 30Hz RL Decision & Micro-batched 412K OMEGA Brain Training (silky 60fps even at 16x!)
     state.decisionStep++;
     if (state.decisionStep >= 2) {
       state.decisionStep = 0;
       const limit = allowedActions();
+      const pureTower = isPureTower();
       const nextState = senseFor(c, true);
-      agent.remember(c.lastState, c.lastAction, state.accumReward, nextState, state.surv.over);
-      const trainDiv = state.speed >= 16 ? 8 : (state.speed >= 8 ? 4 : 2);
-      if (agent.totalSteps % trainDiv === 0) {
-        agent.train(false, limit);
-        progressMissions('train', 1);
+
+      if (!pureTower) {
+        agent.remember(c.lastState, c.lastAction, state.accumReward, nextState, state.surv.over);
+        const trainDiv = state.speed >= 16 ? 16 : (state.speed >= 8 ? 8 : (state.speed >= 3 ? 4 : 2));
+        if (agent.totalSteps % trainDiv === 0) {
+          agent.train(false, limit);
+          progressMissions('train', 1);
+        }
       }
       c.lastState.set(nextState);
-      c.lastAction = agent.act(nextState, limit);
+      c.lastAction = agent.act(nextState, limit, pureTower);
       state.accumReward = 0;
+
+      // Update live AI Thought Bubble from real sensors & action!
+      if (state.thoughtTimer <= 0 && state.speed <= 8) {
+        if (c.dashTimer > 0) { state.thought = '⚡ 대시 돌파!'; state.thoughtColor = '#ffd166'; }
+        else if (nextState[21] > 0.45) { state.thought = closestThreatIsMoving ? '⚠ 드론 회피!' : '↪ 장애물 우회'; state.thoughtColor = '#ff6b9d'; }
+        else if (hasMod('poison') && state.foods.some(f => f.isPoison && Math.hypot(f.x - c.x, f.y - c.y) < 75)) { state.thought = '☠ 독 회피!'; state.thoughtColor = '#c77dff'; }
+        else if (nf.food && nf.food.isSuper && nf.dist < 180) { state.thought = '✦ 황금 포착!'; state.thoughtColor = '#ffd166'; }
+        else if (Math.abs(nextState[20]) > 0.35) { state.thought = '🧭 통로 탐색'; state.thoughtColor = '#72efdd'; }
+        else { state.thought = '🎯 데이터 사냥'; state.thoughtColor = '#4ff4ff'; }
+        state.thoughtTimer = 26;
+      }
     }
 
     if (state.windowTicks >= 180) {
@@ -1400,6 +1712,20 @@ const Sim = (() => {
     CreatureRenderer.drawBackdrop(ctx, WORLD_W, WORLD_H, stage.mode, state.tick);
 
     for (const z of state.dangerZones) CreatureRenderer.drawDangerZone(ctx, z);
+    // Gravity modifier vortex rings at arena center
+    if (hasMod('gravity')) {
+      ctx.save();
+      const cx = WORLD_W * 0.5, cy = WORLD_H * 0.5;
+      for (let k = 0; k < 3; k++) {
+        const r = ((180 - ((state.tick * 1.4 + k * 60) % 180)) + 20);
+        ctx.globalAlpha = Math.max(0.04, (1 - r / 200) * 0.22);
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     for (const gw of state.ghostWalls) CreatureRenderer.drawWall(ctx, gw, true);
     for (const w of state.walls) CreatureRenderer.drawWall(ctx, w, false);
 
@@ -1415,8 +1741,47 @@ const Sim = (() => {
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
 
-    for (const f of state.foods) CreatureRenderer.drawFood(ctx, f);
-    for (const h of state.hazards) CreatureRenderer.drawHazard(ctx, h, state.showRays);
+    for (const f of state.foods) {
+      if (f.isPoison) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        const s = 1 + Math.sin(f.pulse + state.tick * 0.08) * 0.14;
+        ctx.scale(s, s);
+        ctx.fillStyle = 'rgba(199, 125, 255, 0.22)';
+        ctx.beginPath(); ctx.arc(0, 0, f.r * 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a855f7';
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + state.tick * 0.03;
+          const rr = k % 2 === 0 ? f.r : f.r * 0.58;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('☠', 0, 1);
+        ctx.restore();
+      } else {
+        CreatureRenderer.drawFood(ctx, f);
+      }
+    }
+
+    for (const h of state.hazards) {
+      if (h.isHunter && state.creature) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 45, 85, 0.24)';
+        ctx.setLineDash([4, 6]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(state.creature.x, state.creature.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255, 45, 85, 0.18)';
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 7, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      CreatureRenderer.drawHazard(ctx, h, state.showRays);
+    }
 
     if (state.boss && state.boss.hp > 0) CreatureRenderer.drawBoss(ctx, state.boss);
 
@@ -1451,6 +1816,38 @@ const Sim = (() => {
         showEnergyBar: stage.mode === 'survival',
         shieldActive: stage.mode === 'roguelike' && state.rogue.shield > 0,
       });
+
+      // Fog modifier radial vignette around creature
+      if (hasMod('fog')) {
+        ctx.save();
+        const fogR = rayLen() * 1.15;
+        const g = ctx.createRadialGradient(c.x, c.y, fogR * 0.45, c.x, c.y, fogR * 1.45);
+        g.addColorStop(0, 'rgba(6, 10, 18, 0)');
+        g.addColorStop(1, 'rgba(6, 10, 18, 0.78)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+
+      // Live AI Thought Bubble (Spectacle!)
+      if (state.thought && state.speed <= 8) {
+        ctx.save();
+        ctx.font = '700 11px "Noto Sans KR", sans-serif';
+        const tw = ctx.measureText(state.thought).width + 16;
+        const bx = clamp(c.x - tw / 2, 8, WORLD_W - tw - 8);
+        const by = clamp(c.y - 46, 46, WORLD_H - 30);
+        ctx.fillStyle = 'rgba(8, 15, 28, 0.82)';
+        ctx.strokeStyle = state.thoughtColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, tw, 22, 11);
+        else ctx.rect(bx, by, tw, 22);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = state.thoughtColor;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(state.thought, bx + tw / 2, by + 11.5);
+        ctx.restore();
+      }
     }
 
     for (const p of state.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); ctx.restore(); }
@@ -1461,7 +1858,7 @@ const Sim = (() => {
   // ---------- Bulletproof Cross-Version Save / Load / Backup ----------
   function exportData() {
     return {
-      v: 7, brain: agent.serialize(),
+      v: 9, brain: agent.serialize(),
       petName: state.petName, personality: state.personality,
       achievements: state.achievements, missions: state.missions,
       np: state.np, skills: state.skills,
@@ -1469,14 +1866,11 @@ const Sim = (() => {
       totalPraises: state.totalPraises, totalScolds: state.totalScolds,
       evoLevel: state.evoLevel, evoTier: state.evoTier,
       clearedStages: state.clearedStages,
-      bestFloor: state.rogue.bestFloor, bestSurvival: state.surv.bestTime, bestWave: state.surv.bestWave, bestScore: state.surv.bestScore,
+      bestFloor: state.rogue.bestFloor, towerBestFloor: state.tower.bestFloor,
+      bestSurvival: state.surv.bestTime, bestWave: state.surv.bestWave, bestScore: state.surv.bestScore,
       history: state.history,
     };
   }
-  /**
-   * Always restores all player progress (level, eats, NP, skills, badges, records)
-   * even if the backup JSON came from an older neural network architecture!
-   */
   function importData(data) {
     if (!data || typeof data !== 'object') return { ok: false, weightsLoaded: false };
     const weightsLoaded = !!(data.brain && agent.deserialize(data.brain));
@@ -1494,6 +1888,7 @@ const Sim = (() => {
     state.evoTier = getEvoInfo(state.evoLevel).majorIdx;
     state.clearedStages = data.clearedStages || {};
     state.rogue.bestFloor = data.bestFloor || 0;
+    state.tower.bestFloor = data.towerBestFloor || 0;
     state.surv.bestTime = data.bestSurvival || 0; state.surv.bestWave = data.bestWave || 1; state.surv.bestScore = data.bestScore || 0;
     state.history = Array.isArray(data.history) ? data.history.slice(-50) : [];
     saveBrain();
@@ -1516,7 +1911,8 @@ const Sim = (() => {
     agent.reset(); state.np = 0; state.skills = { agility: 0, vision: 0, dash: 0, magnet: 0, metabolism: 0 };
     state.personality = 'balanced'; state.achievements = {}; state.missions = []; ensureMissions();
     state.totalEats = 0; state.totalHits = 0; state.totalPraises = 0; state.totalScolds = 0;
-    state.evoLevel = 1; state.evoTier = 0; state.rogue.bestFloor = 0; state.surv.bestTime = 0; state.surv.bestWave = 1; state.surv.bestScore = 0;
+    state.evoLevel = 1; state.evoTier = 0; state.rogue.bestFloor = 0; state.tower.bestFloor = 0;
+    state.surv.bestTime = 0; state.surv.bestWave = 1; state.surv.bestScore = 0;
     state.history = []; state.windowReward = 0; state.windowEats = 0; state.windowHits = 0; state.windowTicks = 0;
     saveBrain(); loadStage(state.stageId); emit('skills'); emit('raising'); emit('history'); emit('stats');
   }
@@ -1534,6 +1930,7 @@ const Sim = (() => {
     buySkill, allowedActions, evoProgress,
     getPersonality, setPersonality, setPetName, computeIQ,
     pickRelic, startRoguelikeRun,
+    startTowerRun, getTowerTier, isPureTower, STAGE_MODIFIERS,
     adoptChampionBrain, nextEvoGeneration,
     exportCourseCode, importCourseCode,
     saveBrain, loadBrain, resetBrain, exportData, importData,

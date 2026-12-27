@@ -46,13 +46,16 @@
     const cur = Sim.getStage();
     $('stageDesc').textContent = cur.desc;
     $('challengeHud').classList.toggle('hidden', cur.mode !== 'challenge');
+    $('towerHud').classList.toggle('hidden', cur.mode !== 'tower');
     $('roguelikeHud').classList.toggle('hidden', cur.mode !== 'roguelike');
     $('survivalHud').classList.toggle('hidden', cur.mode !== 'survival');
     $('evoHud').classList.toggle('hidden', cur.mode !== 'evo_lab');
+    $('towerModal').classList.add('hidden');
     $('courseGroup').classList.toggle('hidden', cur.mode !== 'sandbox');
     $('toolGroup').classList.toggle('hidden', cur.mode !== 'sandbox');
-    $('btnPraise').disabled = cur.mode === 'evo_lab';
-    $('btnScold').disabled = cur.mode === 'evo_lab';
+    const lockCtrl = cur.mode === 'evo_lab' || Sim.isPureTower();
+    $('btnPraise').disabled = lockCtrl;
+    $('btnScold').disabled = lockCtrl;
   }
 
   // ---------- Sidebar Tabs, Raising & Skills ----------
@@ -306,7 +309,7 @@
     const blob = new Blob([JSON.stringify(Sim.exportData())], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `neuro-pet-v8-lv${Sim.state.evoLevel}.json`;
+    a.href = url; a.download = `neuro-pet-v9-lv${Sim.state.evoLevel}.json`;
     a.click(); URL.revokeObjectURL(url);
     toast(`💾 Lv.${Sim.state.evoLevel} 뇌 & 성장 기록을 백업했어요!`);
   };
@@ -595,6 +598,24 @@
       $('chTime').textContent = st.challenge.timeLeft.toFixed(1) + 's';
       $('chEats').textContent = `${st.challenge.eats}/${stage.goalEats}`;
       $('chHits').textContent = `${st.challenge.hits}/${stage.maxHits}`;
+    } else if (stage.mode === 'tower') {
+      const tw = st.tower;
+      const tier = Sim.getTowerTier(tw.floor);
+      $('twFloor').textContent = (tw.drill ? `🏋️ ${tw.floor}F 특훈` : `🗼 ${tw.floor}F`) + (st.boss ? ' BOSS' : '');
+      $('twTier').textContent = tw.drill ? '실시간 학습 ON' : `${tier.icon} ${tier.name}`;
+      $('twTier').style.color = tw.drill ? '#7cff8a' : tier.color;
+      $('twHearts').textContent = tw.drill ? '♾ 무제한 체력' : ('❤'.repeat(Math.max(0, tw.hp)) + '🖤'.repeat(Math.max(0, tw.maxHp - tw.hp)));
+      $('twGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${tw.eats}/${tw.goal}`;
+      $('twTimeWrap').classList.toggle('hidden', tw.drill);
+      $('twTime').textContent = tw.timeLeft.toFixed(1) + 's';
+      $('twMods').textContent = st.activeMods.length
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' · ')
+        : '🔒 순수 AI 검증';
+      $('twBest').textContent = Math.max(tw.bestFloor, tw.drill ? 0 : tw.floor) + 'F';
+      $('btnTowerRetryFromDrill').classList.toggle('hidden', !tw.drill);
+      const lockCtrl = Sim.isPureTower();
+      $('btnPraise').disabled = lockCtrl;
+      $('btnScold').disabled = lockCtrl;
     } else if (stage.mode === 'roguelike') {
       const rg = st.rogue;
       $('rgFloor').textContent = rg.floor + 'F' + (st.boss ? ' BOSS' : '');
@@ -603,7 +624,6 @@
       $('rgGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
       $('rgTime').textContent = rg.timeLeft.toFixed(1) + 's';
       $('rgBest').textContent = Math.max(rg.bestFloor, rg.floor) + 'F';
-      // Group relics by type with counts so HUD stays compact
       const relicSig = rg.relics.join(',');
       if (relicSig !== lastRelicSig) {
         lastRelicSig = relicSig;
@@ -624,6 +644,9 @@
       $('survEnergyBar').style.width = ePct + '%';
       $('survEnergyBar').style.background = ePct > 30 ? 'linear-gradient(90deg,#4ff4ff,#7cff8a)' : '#ff4d6d';
       $('survTime').textContent = st.surv.time.toFixed(1) + 's';
+      $('survMod').textContent = st.activeMods.length
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' ')
+        : '';
       $('survScore').textContent = st.surv.score.toLocaleString('en-US');
       $('survBest').textContent = `${st.surv.bestTime.toFixed(1)}s · W${st.surv.bestWave}`;
     } else if (stage.mode === 'evo_lab') {
@@ -643,10 +666,50 @@
       snackBtn.disabled = true;
       snackBtn.innerHTML = `🍬 ${Math.ceil(st.snackCd / 60)}s`;
     } else {
-      snackBtn.disabled = stage.mode === 'evo_lab';
+      snackBtn.disabled = stage.mode === 'evo_lab' || Sim.isPureTower();
       snackBtn.innerHTML = '🍬 간식 <kbd>R</kbd>';
     }
   }
+
+  let lastTowerFailFloor = 1;
+  Sim.on('towerEnd', ({ clearedAll, floor, bestFloor, tier, reason, breakdown, runNp, nearMisses, mods }) => {
+    lastTowerFailFloor = floor;
+    $('twResTitle').textContent = clearedAll ? `👑 도전의 탑 100F 완전 정복!` : `🗼 도전의 탑 ${floor}F 종료`;
+    $('twResTitle').className = 'cm-title ' + (clearedAll ? 'pass' : 'fail');
+    $('twResTier').textContent = `${tier.icon} 공식 등급: ${tier.name} · ${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
+    $('twResTier').style.color = tier.color;
+    const modTxt = mods && mods.length ? ` · 변칙: ${mods.map(m => m.icon + m.name).join(', ')}` : '';
+    $('twResStats').textContent = `최고 기록 ${bestFloor}F · NEAR MISS ${nearMisses}회 · 획득 +${runNp} NP${modTxt}`;
+    $('twResDiag').textContent = clearedAll
+      ? '✨ 모든 시련을 순수 AI 뇌 실력으로 돌파했습니다!'
+      : `📋 탈락 분석 (${reason}): ${breakdown.length ? breakdown.join(' · ') : reason}`;
+    $('btnTowerDrill').textContent = `🏋️ ${floor}F 패턴 집중 특훈`;
+    $('btnTowerDrill').classList.toggle('hidden', clearedAll);
+    $('towerModal').classList.remove('hidden');
+    renderSkills();
+  });
+
+  $('btnTowerDrill').onclick = () => {
+    Sound.click();
+    $('towerModal').classList.add('hidden');
+    Sim.startTowerRun(lastTowerFailFloor, true);
+    toast(`🏋️ ${lastTowerFailFloor}F 패턴 집중 특훈 시작! (실시간 학습 ON · 16배속 추천)`);
+  };
+  $('btnTowerRestart').onclick = () => {
+    Sound.click();
+    $('towerModal').classList.add('hidden');
+    Sim.startTowerRun(1, false);
+  };
+  $('btnTowerToSandbox').onclick = () => {
+    Sound.click();
+    $('towerModal').classList.add('hidden');
+    Sim.loadStage('sandbox');
+  };
+  $('btnTowerRetryFromDrill').onclick = () => {
+    Sound.click();
+    Sim.startTowerRun(1, false);
+    toast('🗼 특훈 완료! 1층부터 순수 실력 재도전!');
+  };
 
   let lastRelicSig = null;
   Sim.on('raising', () => { if (!$('tabRaising').classList.contains('hidden')) renderRaising(); });

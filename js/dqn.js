@@ -1,12 +1,42 @@
 // ============================================================
-//  NEURO-PET v8 HYPER-BRAIN: Rainbow-Lite Double Dueling DQN
+//  NEURO-PET v9 OMEGA-BRAIN: 412,119-Param Rainbow-Lite Dueling DQN
+//  - 10.27x expanded over v8: [44, 512, 464, 320, 7(V+6A)]
 //  - Dueling Architecture: Q(s,a) = V(s) + A(s,a) - mean(A)
-//  - Prioritized Experience Replay (PER) with TD-error priority
-//  - 3-Step Return (N-Step TD) for faster multi-step credit
-//  - Zero-GC pre-allocated Float32Array buffers (fast at 16x!)
-//  - Guided Exploration + Soft Target Network + Human Reward
-//  - Neuroevolution Clone/Mutate for Evolution Lab
+//  - Prioritized Experience Replay (PER) + 3-Step Return
+//  - Micro-batched Adam updates (zero frame spikes at 60fps / 16x)
+//  - Int16 Base64 binary weight compression (~1.05MB for 412K params)
+//  - Pure-Eval Greedy Mode for 100F Challenge Tower
 // ============================================================
+
+function packF32ToB64(arr) {
+  const bytes = new Uint8Array(arr.length * 2);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < arr.length; i++) {
+    const v = Math.max(-7.999, Math.min(7.999, arr[i]));
+    view.setInt16(i * 2, Math.round(v * 4096), true);
+  }
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return typeof btoa === 'function' ? btoa(bin) : Buffer.from(bytes).toString('base64');
+}
+
+function unpackB64ToF32(b64, dst) {
+  let bytes;
+  if (typeof atob === 'function') {
+    const bin = atob(b64);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } else {
+    bytes = new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  if (bytes.length !== dst.length * 2) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let i = 0; i < dst.length; i++) dst[i] = view.getInt16(i * 2, true) / 4096;
+  return true;
+}
 
 class MLP {
   constructor(sizes, dueling = false) {
@@ -31,7 +61,6 @@ class MLP {
     }
     this.stepCount = 0;
     this.qOut = new Float32Array(this.numActions);
-    // lastActs stores activations for UI visualizer (final column = Q values)
     this.lastActs = sizes.map((n, idx) =>
       new Float32Array(idx === sizes.length - 1 ? this.numActions : n)
     );
@@ -83,20 +112,17 @@ class MLP {
   }
 
   accumulateGrad(input, action, tdError, sampleWeight = 1.0) {
-    // Forward pass fills each layer's outBuf in place
     this.forward(input, false);
     const numL = this.layers.length;
-    // Huber-clipped TD gradient
     const clipped = Math.max(-1.5, Math.min(1.5, tdError));
     const dLoss = -clipped * sampleWeight;
 
     const lastL = this.layers[numL - 1];
     lastL.deltaBuf.fill(0);
     if (this.dueling) {
-      // Q(s,a) = V(s) + A(s,a) - (1/K) * sum_k A(s,k)
       const K = this.numActions;
       const invK = 1 / K;
-      lastL.deltaBuf[0] = dLoss; // dL/dV
+      lastL.deltaBuf[0] = dLoss;
       for (let k = 0; k < K; k++) {
         lastL.deltaBuf[1 + k] = (k === action ? (1 - invK) : -invK) * dLoss;
       }
@@ -129,7 +155,7 @@ class MLP {
     }
   }
 
-  stepAdam(batchSize, lr = 0.0018, beta1 = 0.9, beta2 = 0.999, eps = 1e-8) {
+  stepAdam(batchSize, lr = 0.0011, beta1 = 0.9, beta2 = 0.999, eps = 1e-8) {
     this.stepCount++;
     const invB = 1 / batchSize;
     const bc1 = 1 - Math.pow(beta1, this.stepCount);
@@ -165,8 +191,7 @@ class MLP {
     }
   }
 
-  /** Create a mutated clone for the Evolution Lab. */
-  cloneMutated(rate = 0.12, sigma = 0.16) {
+  cloneMutated(rate = 0.08, sigma = 0.12) {
     const m = new MLP(this.sizes, this.dueling);
     m.copyFrom(this, 1.0);
     for (const L of m.layers) {
@@ -186,16 +211,15 @@ class MLP {
   }
 
   serialize() {
-    const r4 = arr => {
-      const out = new Array(arr.length);
-      for (let i = 0; i < arr.length; i++) out[i] = Math.round(arr[i] * 10000) / 10000;
-      return out;
-    };
     return {
+      fmt: 'i16b64',
       sizes: this.sizes,
       dueling: this.dueling,
       stepCount: this.stepCount,
-      layers: this.layers.map(L => ({ w: r4(L.w), b: r4(L.b) })),
+      layers: this.layers.map(L => ({
+        w: packF32ToB64(L.w),
+        b: packF32ToB64(L.b),
+      })),
     };
   }
 
@@ -203,12 +227,20 @@ class MLP {
     if (!data || !data.layers || data.layers.length !== this.layers.length) return false;
     if (!!data.dueling !== this.dueling) return false;
     this.stepCount = data.stepCount || 0;
+    const isB64 = data.fmt === 'i16b64';
     for (let l = 0; l < this.layers.length; l++) {
-      if (data.layers[l].w.length !== this.layers[l].w.length) return false;
-      this.layers[l].w.set(data.layers[l].w);
-      this.layers[l].b.set(data.layers[l].b);
-      this.layers[l].mw.fill(0); this.layers[l].vw.fill(0);
-      this.layers[l].mb.fill(0); this.layers[l].vb.fill(0);
+      const src = data.layers[l];
+      const dst = this.layers[l];
+      if (isB64) {
+        if (typeof src.w !== 'string' || typeof src.b !== 'string') return false;
+        if (!unpackB64ToF32(src.w, dst.w) || !unpackB64ToF32(src.b, dst.b)) return false;
+      } else {
+        if (!Array.isArray(src.w) || src.w.length !== dst.w.length) return false;
+        dst.w.set(src.w);
+        dst.b.set(src.b);
+      }
+      dst.mw.fill(0); dst.vw.fill(0);
+      dst.mb.fill(0); dst.vb.fill(0);
     }
     return true;
   }
@@ -218,8 +250,8 @@ class DQNAgent {
   constructor(inputSize = 44, numActions = 6) {
     this.inputSize = inputSize;
     this.numActions = numActions;
-    // Dueling 10x Deep Q-Network: [44, 160, 144, 64, 7] (V + 6 Advantages) = 40,121 params
-    this.sizes = [inputSize, 160, 144, 64, numActions + 1];
+    // OMEGA 10.27x Brain: [44, 512, 464, 320, 7(V+6A)] = 412,119 parameters!
+    this.sizes = [inputSize, 512, 464, 320, numActions + 1];
     this.dueling = true;
     this.nStep = 3;
     this.reset();
@@ -236,16 +268,20 @@ class DQNAgent {
     this.target = new MLP(this.sizes, this.dueling);
     this.target.copyFrom(this.net, 1.0);
 
-    this.bufferCap = 20000;
+    this.bufferCap = 24000;
     this.buffer = [];
     this.bufPtr = 0;
     this.maxPrio = 1.5;
-    this.nBuf = []; // 3-step return queue
+    this.nBuf = [];
 
     this.gamma = 0.95;
-    this.lr = 0.0018;
-    this.batchSize = 16;
-    this.epsilon = 0.80;
+    this.lr = 0.0011;
+    this.batchSize = 8;
+    this.microBatch = 2; // 2 PER samples per call -> zero frame spikes!
+    this.accumCount = 0;
+    this.accumLoss = 0;
+
+    this.epsilon = 0.78;
     this.epsilonMin = 0.03;
     this.epsilonDecay = 0.9992;
     this.manualEpsilon = null;
@@ -264,19 +300,17 @@ class DQNAgent {
 
   /**
    * Choose an action among [0 .. allowedActions-1].
-   * Uses Guided Exploration (top-2 Q mix) so exploration discovers smart moves
-   * instead of blindly slamming into walls.
+   * Pass greedyOnly=true in Challenge Tower for pure trained AI verification!
    */
-  act(state, allowedActions = this.numActions) {
+  act(state, allowedActions = this.numActions, greedyOnly = false) {
     const q = this.net.predict(state, true);
     this.lastQ.set(q);
     const limit = Math.max(1, Math.min(allowedActions, this.numActions));
     let action = 0;
 
-    if (Math.random() < this.currentEpsilon) {
+    if (!greedyOnly && Math.random() < this.currentEpsilon) {
       this.wasExplore = true;
-      if (limit >= 2 && this.trainSteps > 40 && Math.random() < 0.45) {
-        // Guided exploration: pick 2nd-best action to test smart alternatives
+      if (limit >= 2 && this.trainSteps > 30 && Math.random() < 0.45) {
         let best1 = 0, best2 = 1;
         if (q[best2] > q[best1]) { best1 = 1; best2 = 0; }
         for (let i = 2; i < limit; i++) {
@@ -316,7 +350,6 @@ class DQNAgent {
       done: !!done,
     });
 
-    // Flush 3-step transition when queue reaches nStep (or immediately on episode end)
     while (this.nBuf.length >= this.nStep || (done && this.nBuf.length > 0)) {
       let R = 0;
       let g = 1.0;
@@ -356,17 +389,15 @@ class DQNAgent {
     for (let k = 0; k < count; k++) {
       const idx = (this.bufPtr - 1 - k + n) % n;
       this.buffer[idx].r += amount * weight;
-      this.buffer[idx].prio = Math.max(this.buffer[idx].prio, this.maxPrio * 1.4);
+      this.buffer[idx].prio = Math.max(this.buffer[idx].prio, this.maxPrio * 1.5);
       weight *= 0.84;
     }
     for (let u = 0; u < 4; u++) this.train(true);
   }
 
-  /** Fast O(k) Prioritized Experience Replay draw (tournament PER). */
   _samplePERIndex(n) {
     let bestIdx = Math.floor(Math.random() * n);
     let bestP = this.buffer[bestIdx].prio;
-    // 4-way priority tournament: focuses replay on high-TD critical transitions
     for (let t = 0; t < 3; t++) {
       const cand = Math.floor(Math.random() * n);
       const cp = this.buffer[cand].prio;
@@ -375,20 +406,27 @@ class DQNAgent {
     return bestIdx;
   }
 
+  /**
+   * Micro-batched PER + Dueling Double DQN training.
+   * Accumulates `microBatch` samples per call and steps Adam every `batchSize`
+   * so 412K-param brain runs without frame drops even at 16x speed!
+   */
   train(focusRecent = false, allowedActions = this.numActions) {
     const n = this.buffer.length;
     if (n < this.batchSize) return 0;
     const limit = Math.max(1, Math.min(allowedActions, this.numActions));
 
-    this.net.zeroGrad();
-    let lossSum = 0;
+    if (this.accumCount === 0) {
+      this.net.zeroGrad();
+      this.accumLoss = 0;
+    }
 
-    for (let b = 0; b < this.batchSize; b++) {
+    const count = focusRecent ? 4 : this.microBatch;
+    for (let b = 0; b < count; b++) {
       let idx;
-      if (focusRecent && b < 10) {
+      if (focusRecent && b < 3) {
         idx = (this.bufPtr - 1 - (b % Math.min(16, n)) + n) % n;
-      } else if (b < 2) {
-        // Always include 2 uniform samples for stability (prevents PER overfitting)
+      } else if (this.accumCount === 0 && b === 0) {
         idx = Math.floor(Math.random() * n);
       } else {
         idx = this._samplePERIndex(n);
@@ -409,20 +447,23 @@ class DQNAgent {
 
       const td = targetQ - qCurr;
       const absTd = Math.abs(td);
-      lossSum += absTd;
+      this.accumLoss += absTd;
 
-      // Update PER priority for this transition
       const newPrio = Math.pow(absTd + 0.05, 0.65);
       e.prio = newPrio;
       if (newPrio > this.maxPrio) this.maxPrio = Math.min(8.0, newPrio);
 
       this.net.accumulateGrad(e.s, e.a, td, 1.0);
+      this.accumCount++;
     }
 
-    this.net.stepAdam(this.batchSize, this.lr);
-    this.target.copyFrom(this.net, 0.025);
-    this.trainSteps++;
-    this.lastLoss = lossSum / this.batchSize;
+    if (this.accumCount >= this.batchSize) {
+      this.net.stepAdam(this.accumCount, this.lr);
+      this.target.copyFrom(this.net, 0.025);
+      this.trainSteps++;
+      this.lastLoss = this.accumLoss / this.accumCount;
+      this.accumCount = 0;
+    }
     return this.lastLoss;
   }
 
@@ -430,11 +471,12 @@ class DQNAgent {
     this.net.copyFrom(mlp, 1.0);
     this.target.copyFrom(mlp, 1.0);
     this.epsilon = Math.min(this.epsilon, 0.12);
+    this.accumCount = 0;
   }
 
   serialize() {
     return {
-      v: 3,
+      v: 4,
       net: this.net.serialize(),
       epsilon: this.epsilon,
       totalSteps: this.totalSteps,
@@ -452,6 +494,7 @@ class DQNAgent {
     this.buffer = [];
     this.bufPtr = 0;
     this.nBuf = [];
+    this.accumCount = 0;
     return true;
   }
 }

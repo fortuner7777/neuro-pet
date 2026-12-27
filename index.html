@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>NEURO-PET v8 — HYPER 듀얼링 DQN · 16배속</title>
+<title>NEURO-PET v9 — OMEGA 41만 뇌 · 100층 도전의 탑</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
@@ -20,7 +20,7 @@
     <div class="brand">
       <span class="dot"></span>
       <h1>NEURO-PET</h1>
-      <span class="tag">HYPER DQN v8</span>
+      <span class="tag">OMEGA DQN v9</span>
     </div>
     <div class="status-pills">
       <div class="evo-box">
@@ -58,6 +58,17 @@
           <div class="ch-item">⚠ 충돌 <b id="chHits">0/3</b></div>
         </div>
 
+        <!-- 100F AI Challenge Tower HUD -->
+        <div class="arena-hud hidden" id="towerHud">
+          <div class="ch-item"><b id="twFloor">🗼 1F</b> <span id="twTier">🥉 브론즈</span></div>
+          <div class="ch-item" id="twHearts">❤❤❤</div>
+          <div class="ch-item">🎯 <b id="twGoal">0/6</b></div>
+          <div class="ch-item" id="twTimeWrap">⏱ <b id="twTime">34.0s</b></div>
+          <div class="ch-item" id="twMods"></div>
+          <div class="ch-item">🏆 최고 <b id="twBest">0F</b></div>
+          <button class="btn sm primary hidden" id="btnTowerRetryFromDrill">🗼 탑 재도전</button>
+        </div>
+
         <!-- Roguelike Dungeon HUD -->
         <div class="arena-hud hidden" id="roguelikeHud">
           <div class="ch-item">⚔ <b id="rgFloor">1F</b></div>
@@ -73,6 +84,7 @@
           <div class="ch-item">🔥 <b id="survWave">WAVE 1</b></div>
           <div class="ch-item">🔋 <span class="e-bar"><span id="survEnergyBar"></span></span> <b id="survEnergy">100%</b></div>
           <div class="ch-item">⏱ <b id="survTime">0.0s</b></div>
+          <div class="ch-item" id="survMod"></div>
           <div class="ch-item">점수 <b id="survScore">0</b></div>
           <div class="ch-item">🏆 최고 <b id="survBest">0.0s · W1</b></div>
         </div>
@@ -94,6 +106,21 @@
             <div class="cm-title" id="relicTitle">⚔ 1F 돌파! 유물을 선택하세요</div>
             <div class="cm-sub" id="relicSub">보상으로 NP를 획득했습니다. 다음 층으로 가져갈 강화 유물 1개를 고르세요.</div>
             <div class="relic-grid" id="relicGrid"></div>
+          </div>
+        </div>
+
+        <!-- 100F Tower Tier Result & Failure Diagnosis Modal -->
+        <div class="challenge-modal hidden" id="towerModal">
+          <div class="cm-card wide">
+            <div class="cm-title" id="twResTitle">🗼 도전의 탑 결과</div>
+            <div class="cm-sub" id="twResTier" style="font-size:15px;font-weight:800;margin-bottom:6px;"></div>
+            <div class="cm-sub" id="twResStats"></div>
+            <div class="cm-sub" id="twResDiag" style="color:#ff8fa3;margin-top:6px;"></div>
+            <div class="cm-btns">
+              <button class="btn primary" id="btnTowerDrill">🏋️ 막힌 층 집중 특훈</button>
+              <button class="btn" id="btnTowerRestart">🗼 1층부터 재도전</button>
+              <button class="btn" id="btnTowerToSandbox">훈련장으로</button>
+            </div>
           </div>
         </div>
 
@@ -176,8 +203,8 @@
 
         <div class="card">
           <div class="card-head">
-            <span>HYPER 듀얼링 뇌 (40,119 파라미터)</span>
-            <span class="dim tiny">44→160→144→64→V+6A</span>
+            <span>OMEGA 듀얼링 뇌 (412,119 파라미터)</span>
+            <span class="dim tiny">44→512→464→320→V+6A</span>
           </div>
           <canvas id="netCanvas" width="340" height="215"></canvas>
           <div class="q-bars" id="qBars"></div>
