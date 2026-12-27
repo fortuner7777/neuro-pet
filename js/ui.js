@@ -309,7 +309,7 @@
     const blob = new Blob([JSON.stringify(Sim.exportData())], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `neuro-pet-v9-lv${Sim.state.evoLevel}.json`;
+    a.href = url; a.download = `neuro-pet-v10-lv${Sim.state.evoLevel}.json`;
     a.click(); URL.revokeObjectURL(url);
     toast(`💾 Lv.${Sim.state.evoLevel} 뇌 & 성장 기록을 백업했어요!`);
   };

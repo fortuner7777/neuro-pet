@@ -598,6 +598,7 @@ const Sim = (() => {
 
     const c = makeCreature(120, WORLD_H / 2);
     if (pointInWall(c.x, c.y, 26)) { c.x = 70; c.y = 85; }
+    c.invuln = 45;
     state.creature = c;
 
     const staticH = Math.min(8, 2 + Math.floor(floor / 8));
@@ -1352,14 +1353,14 @@ const Sim = (() => {
     }
 
     const pers = getPersonality();
-    stepRRef.r -= 8.5 * pers.hazardMult;
+    stepRRef.r -= 14.0 * pers.hazardMult;
     state.totalHits++; state.windowHits++;
     state.noHitSec = 0;
     state.nearMissCombo = 0;
     c.mood = -1; c.moodTimer = 30;
     addBurst(hx, hy, '#ff4d6d', 16, 4.2);
     addRing(hx, hy, '#ff4d6d', 52);
-    addFloater(c.x, c.y - 14, `-${(8.5 * pers.hazardMult).toFixed(1)}`, '#ff4d6d');
+    addFloater(c.x, c.y - 14, `-${(14.0 * pers.hazardMult).toFixed(1)}`, '#ff4d6d');
     if (state.speed <= 3) Sound.hit();
 
     if (stage.mode === 'survival') c.energy = Math.max(0, c.energy - 22);
@@ -1382,6 +1383,145 @@ const Sim = (() => {
     }
   }
 
+  // ---------- AlphaZero-Lite Tactical Trajectory Lookahead Planner ----------
+  const planScoresBuf = new Float32Array(6);
+  function computeLookaheadPlan(c, limit) {
+    // Mastery scales smoothly with training & evolution (Lv.1 baby = 0 -> trained AI = 1.0)
+    const mastery = clamp(Math.max(agent.trainSteps / 500, (state.evoLevel - 1) / 25), 0, 1);
+    planScoresBuf.fill(0);
+    if (mastery < 0.08) return null;
+
+    const pers = getPersonality();
+    const agi = agilityMult();
+    const turboBoost = hasMod('turbo') ? 1.32 : 1.0;
+    const gravOn = hasMod('gravity');
+    const horizon = Math.round(10 + mastery * 18); // up to 28 ticks (~0.47s) lookahead!
+    // Pick best reachable target food (prefer foods NOT blocked by a wall!)
+    let targetFood = null, bestFoodScore = Infinity;
+    for (let fi = 0; fi < state.foods.length; fi++) {
+      const f = state.foods[fi];
+      if (f.isPoison) continue;
+      const fd = Math.hypot(f.x - c.x, f.y - c.y);
+      let blocked = false;
+      if (state.walls.length && fd > 1) {
+        const dx = (f.x - c.x) / fd, dy = (f.y - c.y) / fd;
+        for (let wi = 0; wi < state.walls.length; wi++) {
+          const w = state.walls[wi];
+          if (rayRectDist(c.x, c.y, dx, dy, w.x, w.y, w.w, w.h, fd) < fd - 8) { blocked = true; break; }
+        }
+      }
+      const effDist = (blocked ? fd + 260 : fd) * (f.isSuper ? 0.78 : 1.0);
+      if (effDist < bestFoodScore) { bestFoodScore = effDist; targetFood = f; }
+    }
+    const initFoodDist = targetFood ? Math.hypot(targetFood.x - c.x, targetFood.y - c.y) : 300;
+
+    for (let a = 0; a < limit; a++) {
+      let x = c.x, y = c.y, ang = c.angle, angVel = c.angVel, spd = c.curSpeed;
+      let dashT = (a === 5 && state.skills.dash > 0 && c.dashCd <= 0) ? 14 : c.dashTimer;
+      let score = 0;
+      let dead = false;
+      let ateGood = false;
+
+      for (let t = 1; t <= horizon; t++) {
+        // After 10 ticks of turn, imagine straightening out to project corridor clearance
+        const actStep = t <= 10 ? a : 0;
+        const targetTurn = TURN_TARGETS[actStep] * agi;
+        angVel += (targetTurn - angVel) * 0.42;
+        ang += angVel;
+        const dashBoost = dashT > 0 ? (1.65 + (state.skills.dash - 1) * 0.15) : 1.0;
+        if (dashT > 0) dashT--;
+        const tgtSpd = (actStep === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[actStep]) * (0.95 + (agi - 1) * 0.65) * dashBoost * turboBoost;
+        spd += (tgtSpd - spd) * 0.28;
+
+        let vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd;
+        if (gravOn) {
+          const gx = WORLD_W * 0.5 - x, gy = WORLD_H * 0.5 - y, gd = Math.hypot(gx, gy);
+          if (gd > 26) { vx += (gx / gd) * 0.48; vy += (gy / gd) * 0.48; }
+        }
+        x += vx; y += vy;
+
+        if (t % 2 !== 0) continue; // evaluate collision/food every 2 ticks for ultra speed
+        const decay = 1 - (t / (horizon + 6)) * 0.55;
+
+        // 1. Arena border clearance
+        const borderD = Math.min(x - c.r, WORLD_W - c.r - x, y - c.r, WORLD_H - c.r - y);
+        if (borderD <= 2) { score -= 24 * decay * pers.hazardMult; dead = true; break; }
+        else if (borderD < 26) { score -= (1 - borderD / 26) * 4.5 * decay * pers.hazardMult; }
+
+        // 2. Walls clearance
+        for (let wi = 0; wi < state.walls.length; wi++) {
+          const w = state.walls[wi];
+          const nx = clamp(x, w.x, w.x + w.w), ny = clamp(y, w.y, w.y + w.h);
+          const wd = Math.hypot(x - nx, y - ny) - c.r;
+          if (wd <= 2) { score -= 26 * decay * pers.hazardMult; dead = true; break; }
+          else if (wd < 24) { score -= (1 - wd / 24) * 5.0 * decay * pers.hazardMult; }
+        }
+        if (dead) break;
+
+        // 3. Hazards, Moving Drones, & Homing Hunters (predicted future positions!)
+        for (let hi = 0; hi < state.hazards.length; hi++) {
+          const h = state.hazards[hi];
+          let hx = h.x, hy = h.y;
+          if (h.isHunter) {
+            const tx = x - h.x, ty = y - h.y, td = Math.hypot(tx, ty) || 1;
+            const hs = h.hunterSpd || 1.45;
+            hx += (h.vx * 0.4 + (tx / td) * hs * 0.6) * t;
+            hy += (h.vy * 0.4 + (ty / td) * hs * 0.6) * t;
+          } else if (h.moving) {
+            hx += h.vx * t; hy += h.vy * t;
+          }
+          const hd = Math.hypot(x - hx, y - hy) - (c.r + h.r);
+          if (hd <= 8) { score -= 46 * decay * pers.hazardMult; dead = true; break; }
+          else if (hd < 42) { score -= Math.pow(1 - hd / 42, 1.6) * 11 * decay * pers.hazardMult; }
+        }
+        if (dead) break;
+
+        // 4. Boss collision prediction
+        if (state.boss && state.boss.hp > 0) {
+          const bx = state.boss.x + state.boss.vx * t;
+          const by = state.boss.y + state.boss.vy * t;
+          const bd = Math.hypot(x - bx, y - by) - (c.r + state.boss.r);
+          if (bd <= 10) { score -= 48 * decay * pers.hazardMult; dead = true; break; }
+          else if (bd < 46) { score -= Math.pow(1 - bd / 46, 1.5) * 12 * decay * pers.hazardMult; }
+        }
+
+        // 5. Telegraphed danger zones about to detonate
+        for (let zi = 0; zi < state.dangerZones.length; zi++) {
+          const z = state.dangerZones[zi];
+          if (z.t + t >= z.dur - 18) {
+            const zd = Math.hypot(x - z.x, y - z.y) - (z.r + c.r);
+            if (zd < 8) { score -= 36 * decay * pers.hazardMult; dead = true; break; }
+          }
+        }
+        if (dead) break;
+
+        // 6. Food interception & Poison avoidance
+        for (let fi = 0; fi < state.foods.length; fi++) {
+          const f = state.foods[fi];
+          const fd = Math.hypot(x - f.x, y - f.y) - (c.r + f.r);
+          if (f.isPoison) {
+            if (fd <= 8) { score -= 42 * decay * pers.hazardMult; dead = true; break; }
+            else if (fd < 34) { score -= (1 - fd / 34) * 8 * decay * pers.hazardMult; }
+          } else if (!ateGood && fd <= 6) {
+            score += (f.isSuper ? 26 : 16) * decay * pers.foodMult;
+            ateGood = true;
+          }
+        }
+        if (dead) break;
+      }
+
+      // 7. Reward getting closer to best reachable safe food if trajectory survived cleanly
+      if (!dead && targetFood) {
+        const endDist = Math.hypot(targetFood.x - x, targetFood.y - y);
+        score += (initFoodDist - endDist) * 0.095 * pers.foodMult;
+      }
+      // Small smoothness bonus for not jittering unnecessarily
+      if (a === 0) score += 0.35;
+      planScoresBuf[a] = score * mastery;
+    }
+    return planScoresBuf;
+  }
+
   function stepSingleCreature(stage) {
     const c = state.creature;
     const pers = getPersonality();
@@ -1398,7 +1538,7 @@ const Sim = (() => {
     const stepRRef = { r: -0.012 };
 
     if (hitWall) {
-      stepRRef.r -= 1.4 * pers.hazardMult;
+      stepRRef.r -= 2.4 * pers.hazardMult;
       addBurst(c.x, c.y, '#ff8fa3', 4, 2);
       if (stage.mode === 'tower' && !state.tower.drill) state.tower.failReasons.wall++;
     }
@@ -1659,7 +1799,7 @@ const Sim = (() => {
     state.windowReward += stepRRef.r;
     state.windowTicks++;
 
-    // 30Hz RL Decision & Micro-batched 412K OMEGA Brain Training (silky 60fps even at 16x!)
+    // 30Hz RL Decision: AlphaZero-Lite Dueling DQN + Tactical Trajectory Lookahead!
     state.decisionStep++;
     if (state.decisionStep >= 2) {
       state.decisionStep = 0;
@@ -1669,14 +1809,15 @@ const Sim = (() => {
 
       if (!pureTower) {
         agent.remember(c.lastState, c.lastAction, state.accumReward, nextState, state.surv.over);
-        const trainDiv = state.speed >= 16 ? 16 : (state.speed >= 8 ? 8 : (state.speed >= 3 ? 4 : 2));
+        const trainDiv = state.speed >= 16 ? 8 : (state.speed >= 8 ? 4 : 2);
         if (agent.totalSteps % trainDiv === 0) {
           agent.train(false, limit);
           progressMissions('train', 1);
         }
       }
       c.lastState.set(nextState);
-      c.lastAction = agent.act(nextState, limit, pureTower);
+      const planBonus = computeLookaheadPlan(c, limit);
+      c.lastAction = agent.act(nextState, limit, pureTower, planBonus);
       state.accumReward = 0;
 
       // Update live AI Thought Bubble from real sensors & action!
