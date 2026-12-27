@@ -1623,18 +1623,19 @@ const Sim = (() => {
   }
 
   function evaluateCompanionSpeech(trigger = 'idle') {
+    const T = (k, v) => (typeof I18N !== 'undefined' ? I18N.t(k, v) : k);
     const stage = getStage();
     const iqInfo = computeIQ();
-    const minGap = trigger === 'idle' ? 540 : 120; // ~9s between idle chatter
+    const minGap = trigger === 'idle' ? 540 : 120;
     if (trigger === 'idle' && state.tick - state.lastSpeechTick < minGap) return;
 
     if (trigger === 'nearmiss' && state.nearMissCombo >= 2) {
       speak(
-        `주인님! 방금 아슬아슬하게 ${state.nearMissCombo}연속 회피한 거 보셨어요?! 저 잘했죠? 간식 하나만 주세요~ 🍬`,
+        T('nearMissChat', { n: state.nearMissCombo }),
         'excited',
         [
-          { label: '🍬 간식 주기', act: 'snack' },
-          { label: '♥ 칭찬하기', act: 'praise' },
+          { label: T('giveSnackBtn'), act: 'snack' },
+          { label: T('givePraiseBtn'), act: 'praise' },
         ]
       );
       return;
@@ -1643,13 +1644,13 @@ const Sim = (() => {
     if (trigger === 'towerFail') {
       const fl = state.tower.floor;
       const notes = selfReflect('towerFail', state.tower.failReasons);
-      const noteTxt = notes.length ? ` 방금 혼자 복습해서 [${notes[0]}] 조정했어요!` : ' 방금 실수 장면을 8번 집중 복습했어요!';
+      const noteTxt = notes.length ? ` [${notes[0]}]` : '';
       speak(
-        `으악, ${fl}층에서 막혔어요… 😥${noteTxt} ${fl}층 패턴만 집중 특훈해 보고 싶어요!`,
+        T('towerFailChat', { fl, note: noteTxt }),
         'determined',
         [
-          { label: `🏋️ ${fl}F 집중 특훈하자!`, act: 'towerDrill', arg: fl },
-          { label: '🗼 바로 다시 도전!', act: 'towerStart' },
+          { label: T('towerDrillBtn', { fl }), act: 'towerDrill', arg: fl },
+          { label: T('towerRetryBtn'), act: 'towerStart' },
         ]
       );
       return;
@@ -1658,14 +1659,13 @@ const Sim = (() => {
     if (trigger === 'evolve') {
       const info = getEvoInfo(state.evoLevel);
       speak(
-        `우와! Lv.${state.evoLevel} [${info.name}]로 성장했어요! ✨ 지금 바로 도전의 탑 가서 얼마나 강해졌는지 시험해 보고 싶어요!`,
+        `Lv.${state.evoLevel} [${T('evo_' + info.majorIdx)}] ✨`,
         'excited',
-        [{ label: '🗼 도전의 탑 가자!', act: 'towerStart' }]
+        [{ label: T('startTowerBtn'), act: 'towerStart' }]
       );
       return;
     }
 
-    // Idle state-driven requests!
     const canBuySkill = SKILLS.find(s => {
       const lv = state.skills[s.id] || 0;
       return lv < s.max && state.np >= s.costs[lv];
@@ -1673,49 +1673,42 @@ const Sim = (() => {
 
     if (stage.mode === 'sandbox' && iqInfo.avoidance >= 82 && Math.random() < 0.45) {
       speak(
-        `주인님, 지금 회피율 ${iqInfo.avoidance}%에 자가 반성 ${state.instincts.reflections}회 완료했어요! 이제 도전의 탑 올라가서 최고 기록(${state.tower.bestFloor}F) 깨보고 싶어요!`,
+        T('confidentChat', { av: iqInfo.avoidance, r: state.instincts.reflections, best: state.tower.bestFloor }),
         'confident',
         [
-          { label: '🗼 도전의 탑 출발!', act: 'towerStart' },
-          { label: '🧬 진화 실험실 가자', act: 'evoLab' },
+          { label: T('startTowerBtn'), act: 'towerStart' },
+          { label: T('goEvoBtn'), act: 'evoLab' },
         ]
       );
     } else if (canBuySkill && Math.random() < 0.4) {
       speak(
-        `NP가 ${state.np.toLocaleString()}이나 모였어요! [${canBuySkill.icon} ${canBuySkill.name}] 스킬 올려주시면 훨씬 날렵하게 움직일 수 있어요!`,
+        T('skillAskChat', { np: state.np.toLocaleString() }),
         'curious',
-        [{ label: '⚡ 스킬 탭 열기', act: 'openSkills' }]
+        [{ label: T('openSkillBtn'), act: 'openSkills' }]
       );
     } else if (stage.mode === 'tower' && state.tower.drill) {
       speak(
-        `${state.tower.floor}층 패턴 몸에 익히는 중이에요! 🧠 (자가 반성 ${state.instincts.reflections}회) 준비되시면 탑에 다시 도전할게요!`,
+        T('drillChat', { fl: state.tower.floor, r: state.instincts.reflections }),
         'focused',
-        [{ label: '🗼 지금 탑 재도전!', act: 'towerStart' }]
+        [{ label: T('towerRetryBtn'), act: 'towerStart' }]
       );
     } else if (stage.mode === 'sandbox') {
-      const ideas = [
-        {
-          text: '자유 훈련장은 이제 슬슬 익숙해졌어요! 장애물을 더 놓아주시거나 무한 서바이벌에서 훈련하고 싶어요 🔥',
-          actions: [{ label: '🔥 무한 서바이벌', act: 'survival' }, { label: '🧬 진화 실험실', act: 'evoLab' }],
-        },
-        {
-          text: `방금 혼자 궤적을 분석해서 코너링 본능(×${state.instincts.wallMargin.toFixed(2)})을 다듬고 있어요. 잘할 때 칭찬해 주시면 더 빨리 배워요! ♥`,
-          actions: [{ label: '♥ 칭찬하기', act: 'praise' }, { label: '🍬 황금 간식', act: 'snack' }],
-        },
-      ];
-      const pick = ideas[Math.floor(Math.random() * ideas.length)];
-      speak(pick.text, 'happy', pick.actions);
+      speak(
+        T('boredChat'),
+        'happy',
+        [
+          { label: T('goSurvBtn'), act: 'survival' },
+          { label: T('goEvoBtn'), act: 'evoLab' },
+        ]
+      );
     }
   }
 
   function setAutoCoach(on) {
+    const T = (k, v) => (typeof I18N !== 'undefined' ? I18N.t(k, v) : k);
     state.autoCoach = !!on;
     state.autoCoachTimer = 0;
-    if (state.autoCoach) {
-      speak('🤖 자율 학습 모드 ON! 이제 막히는 층이 있으면 제가 알아서 특훈하고 복습한 뒤 다시 도전할게요!', 'excited', []);
-    } else {
-      speak('자율 학습을 껐어요. 주인님이 원하시는 모드로 직접 훈련시켜 주세요!', 'happy', []);
-    }
+    speak(state.autoCoach ? T('autoOnChat') : T('autoOffChat'), state.autoCoach ? 'excited' : 'happy', []);
     emit('stats');
   }
 

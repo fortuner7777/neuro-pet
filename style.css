@@ -471,6 +471,12 @@ kbd {
 }
 
 #arena { touch-action: none; }
+.lang-sel {
+  background: rgba(14, 24, 42, 0.92); color: #eaf4ff;
+  border: 1px solid rgba(79, 244, 255, 0.45);
+  cursor: pointer; outline: none; font-weight: 700;
+}
+.lang-sel option { background: #0b1322; color: #eaf4ff; }
 
 /* ===== v11: LIVING AI COMPANION SPEECH BAR ===== */
 .ai-chat-bar {

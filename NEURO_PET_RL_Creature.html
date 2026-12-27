@@ -480,6 +480,12 @@ kbd {
 }
 
 #arena { touch-action: none; }
+.lang-sel {
+  background: rgba(14, 24, 42, 0.92); color: #eaf4ff;
+  border: 1px solid rgba(79, 244, 255, 0.45);
+  cursor: pointer; outline: none; font-weight: 700;
+}
+.lang-sel option { background: #0b1322; color: #eaf4ff; }
 
 /* ===== v11: LIVING AI COMPANION SPEECH BAR ===== */
 .ai-chat-bar {
@@ -572,12 +578,18 @@ kbd {
       <div class="np-pill" id="npBadge" title="데이터를 먹어 얻는 신경 포인트">✦ <b id="mNp">0</b> NP</div>
     </div>
     <div class="top-actions">
-      <button class="btn sm" id="btnTogglePanel" title="오른쪽 패널 숨기기/보기 (Tab)">🧠 패널 숨기기</button>
-      <button class="btn sm" id="btnFullscreen" title="전체화면 전환 (F)">⛶ 전체화면</button>
-      <button class="btn sm" id="btnMute" title="효과음 켜기/끄기">🔊 소리</button>
-      <button class="btn sm" id="btnExport" title="신경망 가중치 JSON 내보내기">💾 뇌 백업</button>
-      <label class="btn sm file-btn" title="신경망 가중치 JSON 불러오기">📂 불러오기<input type="file" id="fileImport" accept=".json" hidden /></label>
-      <button class="btn sm danger" id="btnReset" title="신경망 초기화">↺ 초기화</button>
+      <select id="selLang" class="btn sm lang-sel" title="Language / 언어 / 语言 / 言語">
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="ja">🇯🇵 日本語</option>
+      </select>
+      <button class="btn sm" id="btnTogglePanel" data-i18n="btnHidePanel" title="Tab">🧠 패널 숨기기</button>
+      <button class="btn sm" id="btnFullscreen" data-i18n="btnFullscreen" title="F">⛶ 전체화면</button>
+      <button class="btn sm" id="btnMute" data-i18n="btnMuteOn">🔊 소리</button>
+      <button class="btn sm" id="btnExport" data-i18n="btnExport">💾 뇌 백업</button>
+      <label class="btn sm file-btn"><span data-i18n="btnImport">📂 불러오기</span><input type="file" id="fileImport" accept=".json" hidden /></label>
+      <button class="btn sm danger" id="btnReset" data-i18n="btnReset">↺ 초기화</button>
     </div>
   </header>
 
@@ -595,10 +607,10 @@ kbd {
             <span id="aiChatName">NEURO-01</span>
             <span class="ai-chat-instinct" id="aiChatInstinct">자가 반성 0회 · 벽×1.00 · 회피×1.00</span>
           </div>
-          <div class="ai-chat-msg" id="aiChatMsg">주인님 안녕하세요! 오늘 어떤 훈련을 해볼까요? 도전의 탑에 올라가 보고 싶어요! ✨</div>
+          <div class="ai-chat-msg" id="aiChatMsg" data-i18n="initChat">주인님 안녕하세요! 오늘 어떤 훈련을 해볼까요? 도전의 탑에 올라가 보고 싶어요! ✨</div>
         </div>
         <div class="ai-chat-actions" id="aiChatActions">
-          <button class="btn sm primary" id="aiChatInitBtn">🗼 도전의 탑 가자!</button>
+          <button class="btn sm primary" id="aiChatInitBtn" data-i18n="initChatBtn">🗼 도전의 탑 가자!</button>
         </div>
       </div>
 
@@ -620,7 +632,7 @@ kbd {
           <div class="ch-item" id="twTimeWrap">⏱ <b id="twTime">34.0s</b></div>
           <div class="ch-item" id="twMods"></div>
           <div class="ch-item">🏆 최고 <b id="twBest">0F</b></div>
-          <button class="btn sm primary hidden" id="btnTowerRetryFromDrill">🗼 탑 재도전</button>
+          <button class="btn sm primary hidden" id="btnTowerRetryFromDrill" data-i18n="btnTowerRetryDrill">🗼 탑 재도전</button>
         </div>
 
         <!-- Roguelike Dungeon HUD -->
@@ -629,7 +641,7 @@ kbd {
           <div class="ch-item" id="rgHearts">❤❤❤❤</div>
           <div class="ch-item">🎯 <b id="rgGoal">0/8</b></div>
           <div class="ch-item">⏱ <b id="rgTime">32.0s</b></div>
-          <div class="ch-item">🏆 최고 <b id="rgBest">0F</b></div>
+          <div class="ch-item">🏆 <b id="rgBest">0F</b></div>
           <div class="ch-item rg-relics" id="rgRelics"></div>
         </div>
 
@@ -639,26 +651,26 @@ kbd {
           <div class="ch-item">🔋 <span class="e-bar"><span id="survEnergyBar"></span></span> <b id="survEnergy">100%</b></div>
           <div class="ch-item">⏱ <b id="survTime">0.0s</b></div>
           <div class="ch-item" id="survMod"></div>
-          <div class="ch-item">점수 <b id="survScore">0</b></div>
-          <div class="ch-item">🏆 최고 <b id="survBest">0.0s · W1</b></div>
+          <div class="ch-item">★ <b id="survScore">0</b></div>
+          <div class="ch-item">🏆 <b id="survBest">0.0s · W1</b></div>
         </div>
 
         <!-- Evolution Lab HUD -->
         <div class="arena-hud hidden" id="evoHud">
           <div class="ch-item">🧬 <b id="evoGen">Gen 1</b></div>
-          <div class="ch-item">⚠ <b id="evoDiff">Lv.1 개방 구역</b></div>
-          <div class="ch-item">생존 <b id="evoAlive">12/12</b></div>
-          <div class="ch-item">시간 <b id="evoTimer">18.0s</b></div>
-          <div class="ch-item">최고 <b id="evoBest">0</b></div>
-          <button class="btn sm primary" id="btnAdoptChamp" title="현재 1등 생명체의 신경망을 메인 펫으로 이식">👑 1등 뇌 이식</button>
-          <button class="btn sm" id="btnNextGen" title="즉시 다음 세대로 진화">⏭ 다음 세대</button>
+          <div class="ch-item">⚠ <b id="evoDiff">Lv.1</b></div>
+          <div class="ch-item">♥ <b id="evoAlive">12/12</b></div>
+          <div class="ch-item">⏱ <b id="evoTimer">18.0s</b></div>
+          <div class="ch-item">🏆 <b id="evoBest">0</b></div>
+          <button class="btn sm primary" id="btnAdoptChamp" data-i18n="btnAdoptChamp">👑 1등 뇌 이식</button>
+          <button class="btn sm" id="btnNextGen" data-i18n="btnNextGen">⏭ 다음 세대</button>
         </div>
 
         <!-- Roguelike Relic Picker Modal (3-choice) -->
         <div class="challenge-modal hidden" id="relicModal">
           <div class="cm-card wide">
-            <div class="cm-title" id="relicTitle">⚔ 1F 돌파! 유물을 선택하세요</div>
-            <div class="cm-sub" id="relicSub">보상으로 NP를 획득했습니다. 다음 층으로 가져갈 강화 유물 1개를 고르세요.</div>
+            <div class="cm-title" id="relicTitle">⚔ 1F Clear!</div>
+            <div class="cm-sub" id="relicSub"></div>
             <div class="relic-grid" id="relicGrid"></div>
           </div>
         </div>
@@ -672,8 +684,8 @@ kbd {
             <div class="cm-sub" id="twResDiag" style="color:#ff8fa3;margin-top:6px;"></div>
             <div class="cm-btns">
               <button class="btn primary" id="btnTowerDrill">🏋️ 막힌 층 집중 특훈</button>
-              <button class="btn" id="btnTowerRestart">🗼 1층부터 재도전</button>
-              <button class="btn" id="btnTowerToSandbox">훈련장으로</button>
+              <button class="btn" id="btnTowerRestart" data-i18n="btnTowerRestart">🗼 1층부터 재도전</button>
+              <button class="btn" id="btnTowerToSandbox" data-i18n="btnToSandbox">훈련장으로</button>
             </div>
           </div>
         </div>
@@ -684,8 +696,8 @@ kbd {
             <div class="cm-title" id="cmTitle">결과</div>
             <div class="cm-sub" id="cmSub"></div>
             <div class="cm-btns">
-              <button class="btn primary" id="cmRetry">다시 도전</button>
-              <button class="btn" id="cmSandbox">훈련장으로</button>
+              <button class="btn primary" id="cmRetry" data-i18n="btnRetry">다시 도전</button>
+              <button class="btn" id="cmSandbox" data-i18n="btnToSandbox">훈련장으로</button>
             </div>
           </div>
         </div>
@@ -696,21 +708,21 @@ kbd {
       <!-- TRAINER CONTROLS BAR -->
       <div class="controls-bar">
         <div class="ctrl-group">
-          <button class="btn praise" id="btnPraise" title="방금 행동에 큰 보상 (+3.5) · Q">♥ 칭찬 <kbd>Q</kbd></button>
-          <button class="btn scold" id="btnScold" title="방금 행동에 벌점 (-4.0) · E / 우클릭">⚡ 훈육 <kbd>E</kbd></button>
-          <button class="btn snack" id="btnSnack" title="AI 앞에 황금 데이터 간식 투하 · R">🍬 간식 <kbd>R</kbd></button>
+          <button class="btn praise" id="btnPraise" title="Q"><span data-i18n="btnPraise">♥ 칭찬</span> <kbd>Q</kbd></button>
+          <button class="btn scold" id="btnScold" title="E"><span data-i18n="btnScold">⚡ 훈육</span> <kbd>E</kbd></button>
+          <button class="btn snack" id="btnSnack" title="R"><span data-i18n="btnSnack">🍬 간식</span> <kbd>R</kbd></button>
         </div>
 
         <div class="ctrl-group" id="toolGroup">
-          <button class="btn sm active" data-tool="food">◆ 데이터</button>
-          <button class="btn sm" data-tool="hazard">✴ 방화벽</button>
-          <button class="btn sm" data-tool="wall">🧱 벽</button>
-          <button class="btn sm" data-tool="erase">✕ 지우기</button>
+          <button class="btn sm active" data-tool="food" data-i18n="toolFood">◆ 데이터</button>
+          <button class="btn sm" data-tool="hazard" data-i18n="toolHazard">✴ 방화벽</button>
+          <button class="btn sm" data-tool="wall" data-i18n="toolWall">🧱 벽</button>
+          <button class="btn sm" data-tool="erase" data-i18n="toolErase">✕ 지우기</button>
         </div>
 
         <div class="ctrl-group" id="courseGroup">
-          <button class="btn sm" id="btnCourseCopy" title="현재 배치한 코스를 공유 코드로 복사">📋 코스 복사</button>
-          <button class="btn sm" id="btnCourseLoad" title="공유 받은 코스 코드 불러오기">📥 코스 불러오기</button>
+          <button class="btn sm" id="btnCourseCopy" data-i18n="btnCourseCopy">📋 코스 복사</button>
+          <button class="btn sm" id="btnCourseLoad" data-i18n="btnCourseLoad">📥 코스 불러오기</button>
         </div>
 
         <div class="ctrl-group" id="speedGroup">
@@ -721,36 +733,36 @@ kbd {
           <button class="btn sm" data-speed="16">16x</button>
         </div>
 
-        <button class="btn sm" id="btnAutoCoach" title="켜면 막힌 층을 스스로 특훈·복습하고 자동 재도전합니다">🤖 자율 학습 OFF</button>
-        <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> 시야선</label>
+        <button class="btn sm" id="btnAutoCoach">🤖 자율 학습 OFF</button>
+        <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> <span data-i18n="lblRays">시야선</span></label>
       </div>
     </section>
 
     <!-- RIGHT: BRAIN, NURTURING & SKILLS SIDEBAR -->
     <aside class="brain-col">
       <div class="side-tabs three">
-        <button class="side-tab active" data-tab="brain">🧠 뇌</button>
-        <button class="side-tab" data-tab="raising">🌱 육성</button>
-        <button class="side-tab" data-tab="skills">⚡ 스킬 <span class="tab-badge" id="skillDot"></span></button>
+        <button class="side-tab active" data-tab="brain" data-i18n="tabBrain">🧠 뇌</button>
+        <button class="side-tab" data-tab="raising" data-i18n="tabRaising">🌱 육성</button>
+        <button class="side-tab" data-tab="skills"><span data-i18n="tabSkills">⚡ 스킬</span> <span class="tab-badge" id="skillDot"></span></button>
       </div>
 
       <!-- TAB 1: BRAIN -->
       <div id="tabBrain" class="tab-pane">
         <div class="card">
           <div class="card-head">
-            <span>실시간 학습 상태</span>
+            <span data-i18n="cardLiveState">실시간 학습 상태</span>
             <span class="mode-badge" id="modeBadge">탐험 중</span>
           </div>
           <div class="metrics-grid">
-            <div class="metric"><span class="m-lbl">학습 횟수</span><b id="mTrain">0</b></div>
-            <div class="metric"><span class="m-lbl">먹은 데이터</span><b class="cyan" id="mEats">0</b></div>
-            <div class="metric"><span class="m-lbl">방화벽 충돌</span><b class="red" id="mHits">0</b></div>
-            <div class="metric"><span class="m-lbl">오차 (Loss)</span><b id="mLoss">0.00</b></div>
+            <div class="metric"><span class="m-lbl" data-i18n="mTrain">학습 횟수</span><b id="mTrain">0</b></div>
+            <div class="metric"><span class="m-lbl" data-i18n="mEats">먹은 데이터</span><b class="cyan" id="mEats">0</b></div>
+            <div class="metric"><span class="m-lbl" data-i18n="mHits">방화벽 충돌</span><b class="red" id="mHits">0</b></div>
+            <div class="metric"><span class="m-lbl" data-i18n="mLoss">오차 (Loss)</span><b id="mLoss">0.00</b></div>
           </div>
           <div class="eps-row">
             <div class="eps-top">
-              <span>호기심 (탐험률 ε): <b id="mEps">80%</b></span>
-              <label class="auto-eps"><input type="checkbox" id="chkAutoEps" checked /> 자동 감소</label>
+              <span><span data-i18n="lblEps">호기심 (탐험률 ε):</span> <b id="mEps">80%</b></span>
+              <label class="auto-eps"><input type="checkbox" id="chkAutoEps" checked /> <span data-i18n="lblAutoEps">자동 감소</span></label>
             </div>
             <input type="range" id="rngEps" min="0" max="100" value="80" disabled />
           </div>
@@ -758,7 +770,7 @@ kbd {
 
         <div class="card">
           <div class="card-head">
-            <span>ALPHA 전술 뇌 (55,655 + 예측)</span>
+            <span data-i18n="cardBrain">ALPHA 전술 뇌 (55,655 + 예측)</span>
             <span class="dim tiny">44→192→160→96→V+6A</span>
           </div>
           <canvas id="netCanvas" width="340" height="215"></canvas>
@@ -767,8 +779,8 @@ kbd {
 
         <div class="card">
           <div class="card-head">
-            <span>학습 곡선 (3초당 보상 / 먹이)</span>
-            <span class="dim tiny" id="chartSummary">데이터 수집 중…</span>
+            <span data-i18n="cardChart">학습 곡선 (3초당 보상 / 먹이)</span>
+            <span class="dim tiny" id="chartSummary" data-i18n="chartCollecting">데이터 수집 중…</span>
           </div>
           <canvas id="chartCanvas" width="340" height="108"></canvas>
         </div>
@@ -778,28 +790,28 @@ kbd {
       <div id="tabRaising" class="tab-pane hidden">
         <div class="card">
           <div class="card-head">
-            <span>AI 프로필 &amp; 지능 등급</span>
+            <span data-i18n="cardProfile">AI 프로필 &amp; 지능 등급</span>
             <span class="iq-grade" id="iqGrade">C</span>
           </div>
           <div class="pet-name-row">
             <input type="text" id="inpPetName" maxlength="14" value="NEURO-01" />
-            <div class="iq-pill">IQ <b id="iqVal">80</b> · 회피율 <b id="iqAvoid">50%</b></div>
+            <div class="iq-pill">IQ <b id="iqVal">80</b> · <b id="iqAvoid">50%</b></div>
           </div>
-          <div class="card-sub">훈련 성향 (실제 보상 함수 변경)</div>
+          <div class="card-sub" data-i18n="lblPers">훈련 성향 (실제 보상 함수 변경)</div>
           <div class="pers-grid" id="persGrid"></div>
           <div class="dim tiny" id="persDesc" style="margin-top:6px;"></div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <span>훈련 미션 (완료 시 NP 즉시 지급)</span>
+            <span data-i18n="cardMissions">훈련 미션 (완료 시 NP 즉시 지급)</span>
           </div>
           <div class="mission-list" id="missionList"></div>
         </div>
 
         <div class="card">
           <div class="card-head">
-            <span>육성 훈장 도감</span>
+            <span data-i18n="cardBadges">육성 훈장 도감</span>
             <span class="dim tiny" id="badgeCount">0/8</span>
           </div>
           <div class="badge-grid" id="badgeGrid"></div>
@@ -810,13 +822,9 @@ kbd {
       <div id="tabSkills" class="tab-pane hidden">
         <div class="card">
           <div class="card-head">
-            <span>유전자 · 스킬 업그레이드</span>
-            <span class="np-inline">보유: <b id="mNp2">0</b> NP</span>
+            <span data-i18n="cardSkillTree">신경 스킬 트리</span>
+            <span class="np-inline"><b id="mNp2">0</b> NP</span>
           </div>
-          <p class="dim tiny" style="margin-bottom:10px;line-height:1.5;">
-            데이터를 먹거나 미션·로그라이크로 얻은 <b>NP</b>로 신체와 뇌를 강화하세요.
-            <b>⚡ 대시</b>를 해금하면 AI가 스스로 가속 타이밍을 배웁니다!
-          </p>
           <div class="skill-list" id="skillList"></div>
         </div>
       </div>
@@ -826,6 +834,470 @@ kbd {
 
 <div class="toast hidden" id="toast"></div>
 <script>
+/* === i18n.js === */
+// ============================================================
+//  NEURO-PET i18n Engine — Korean (ko), English (en), Chinese (zh), Japanese (ja)
+//  Auto-detects browser language on first visit & persists in localStorage
+// ============================================================
+
+const I18N = (() => {
+  const LANG_KEY = 'neuroPetLang';
+  const SUPPORTED = ['ko', 'en', 'zh', 'ja'];
+
+  const DICT = {
+    ko: {
+      pageTitle: 'NEURO-PET v11 — LIVING ALPHA · 자가 진화 & 대화하는 AI',
+      btnHidePanel: '🧠 패널 숨기기',
+      btnShowPanel: '🧠 패널 보기',
+      btnFullscreen: '⛶ 전체화면',
+      btnMuteOn: '🔊 소리',
+      btnMuteOff: '🔇 음소거',
+      btnExport: '💾 뇌 백업',
+      btnImport: '📂 불러오기',
+      btnReset: '↺ 초기화',
+      btnPraise: '♥ 칭찬',
+      btnScold: '⚡ 훈육',
+      btnSnack: '🍬 간식',
+      toolFood: '◆ 데이터',
+      toolHazard: '✴ 방화벽',
+      toolWall: '🧱 벽',
+      toolErase: '✕ 지우기',
+      btnCourseCopy: '📋 코스 복사',
+      btnCourseLoad: '📥 코스 불러오기',
+      btnAutoOn: '🤖 자율 학습 ON',
+      btnAutoOff: '🤖 자율 학습 OFF',
+      lblRays: '시야선',
+      tabBrain: '🧠 뇌',
+      tabRaising: '🌱 육성',
+      tabSkills: '⚡ 스킬',
+      cardLiveState: '실시간 학습 상태',
+      modeExplore: '탐험 (시행착오)',
+      modeExploit: '신경망 판단',
+      mTrain: '학습 횟수',
+      mEats: '먹은 데이터',
+      mHits: '방화벽 충돌',
+      mLoss: '오차 (Loss)',
+      lblEps: '호기심 (탐험률 ε):',
+      lblAutoEps: '자동 감소',
+      cardBrain: 'ALPHA 전술 뇌 (55,655 + 예측)',
+      cardChart: '학습 곡선 (3초당 보상 / 먹이)',
+      chartCollecting: '데이터 수집 중…',
+      cardProfile: 'AI 프로필 & 지능 등급',
+      lblPers: '훈련 성향 (실제 보상 함수 변경)',
+      cardMissions: '훈련 미션 (완료 시 NP 즉시 지급)',
+      cardBadges: '육성 훈장 도감',
+      cardSkillTree: '신경 스킬 트리',
+      btnAdoptChamp: '👑 1등 뇌 이식',
+      btnNextGen: '⏭ 다음 세대',
+      btnTowerRetryDrill: '🗼 탑 재도전',
+      btnTowerRestart: '🗼 1층부터 재도전',
+      btnToSandbox: '훈련장으로',
+      btnRetry: '다시 도전',
+      act0: '직진', act1: '좌회전', act2: '우회전', act3: '급좌회전', act4: '급우회전', act5: '대시',
+      st_sandbox: '자유 훈련장',
+      st_sandbox_d: '데이터·방화벽·벽을 자유롭게 배치하고 코스 코드로 공유할 수 있어요.',
+      st_tower: '🗼 도전의 탑',
+      st_tower_d: '개입 불가! 1차로 훈련시킨 AI의 순수 뇌 실력으로 100층까지 돌파하세요. 막힌 층은 원클릭 특훈 가능!',
+      st_roguelike: '⚔ 로그라이크',
+      st_roguelike_d: '학습시킨 AI로 층마다 던전을 돌파하고 유물(3택 1)을 모으세요! 5층마다 보스 등장!',
+      st_survival: '🔥 무한 서바이벌',
+      st_survival_d: '에너지가 0이 되기 전에 데이터를 먹고, 15초마다 강해지는 웨이브에서 끝까지 살아남으세요!',
+      st_evo_lab: '🧬 진화 실험실',
+      st_evo_lab_d: '12마리 AI가 동시에 경쟁하며 세대가 오를수록 장애물과 맵이 복잡해집니다!',
+      st_ch1: '시험 1: 탐색', st_ch1_d: '30초 안에 데이터 9개를 먹으세요 (충돌 3회 이하).',
+      st_ch2: '시험 2: 회피', st_ch2_d: '방화벽 사이를 피해 30초 안에 데이터 10개를 먹으세요.',
+      st_ch3: '시험 3: 바이러스', st_ch3_d: '움직이는 바이러스를 피해 35초 안에 데이터 11개를 먹으세요.',
+      st_ch4: '시험 4: 미로', st_ch4_d: '벽과 바이러스를 모두 피해 40초 안에 데이터 12개를 먹으세요.',
+      mod_fog: '안개 구역', mod_turbo: '가속 지대', mod_poison: '독 데이터', mod_hunter: '헌터 추격', mod_gravity: '중력장',
+      tier_gm: '그랜드마스터', tier_m: '마스터', tier_d: '다이아', tier_p: '플래티넘', tier_g: '골드', tier_s: '실버', tier_b: '브론즈',
+      evo_0: '원시 세포', evo_1: '뉴런 유생', evo_2: '사이버 가오리', evo_3: '네온 해파리', evo_4: '플라즈마 상어',
+      evo_5: '양자 드래곤', evo_6: '크리스탈 피닉스', evo_7: '성운 레비아탄', evo_8: '초신성 아콘', evo_9: '오메가 특이점',
+      initChat: '주인님 안녕하세요! 오늘 어떤 훈련을 해볼까요? 도전의 탑에 올라가 보고 싶어요! ✨',
+      initChatBtn: '🗼 도전의 탑 가자!',
+      pureVerify: '🔒 순수 AI 검증',
+      liveTrainOn: '실시간 학습 ON',
+      infHp: '♾ 무제한 체력',
+      instinctFmt: '자가 반성 {r}회 · 벽×{w} · 회피×{d} · 먹이×{f}',
+      towerFailChat: '으악, {fl}층에서 막혔어요… 😥{note} {fl}층 패턴만 집중 특훈해 보고 싶어요!',
+      towerDrillBtn: '🏋️ {fl}F 집중 특훈하자!',
+      towerRetryBtn: '🗼 바로 다시 도전!',
+      nearMissChat: '주인님! 방금 아슬아슬하게 {n}연속 회피한 거 보셨어요?! 저 잘했죠? 간식 하나만 주세요~ 🍬',
+      giveSnackBtn: '🍬 간식 주기',
+      givePraiseBtn: '♥ 칭찬하기',
+      confidentChat: '주인님, 지금 회피율 {av}%에 자가 반성 {r}회 완료했어요! 이제 도전의 탑 올라가서 최고 기록({best}F) 깨보고 싶어요!',
+      startTowerBtn: '🗼 도전의 탑 출발!',
+      goEvoBtn: '🧬 진화 실험실 가자',
+      goSurvBtn: '🔥 무한 서바이벌',
+      openSkillBtn: '⚡ 스킬 탭 열기',
+      skillAskChat: 'NP가 {np}이나 모였어요! 스킬 하나만 올려주시면 훨씬 날렵하게 움직일 수 있어요!',
+      boredChat: '자유 훈련장은 이제 식은 죽 먹기예요! 진화 실험실이나 무한 서바이벌 가서 더 강해지고 싶어요 🔥',
+      autoOnChat: '🤖 자율 학습 모드 ON! 이제 막히는 층이 있으면 제가 알아서 특훈하고 복습한 뒤 다시 도전할게요!',
+      autoOffChat: '자율 학습을 껐어요. 주인님이 원하시는 모드로 직접 훈련시켜 주세요!',
+      autoDrillChat: '🤖 [자율 학습] {fl}F 약점 특훈 자동 시작! 10초 동안 집중 복습하고 다시 도전할게요!',
+      autoRetryChat: '🤖 [자율 학습] 특훈 완료! (자가 반성 {r}회) 이제 1층부터 다시 돌파해 볼게요! 🗼',
+      towerClearedChat: '👑 주인님!! 도전의 탑 100층을 완전히 정복했어요!! 저 최고죠?! 🎉',
+      drillChat: '{fl}층 패턴 몸에 익히는 중이에요! 🧠 (자가 반성 {r}회) 준비되시면 탑에 다시 도전할게요!',
+      towerEndTitle: '🗼 도전의 탑 {fl}F 종료',
+      towerWinTitle: '👑 도전의 탑 100F 완전 정복!',
+      towerTierLine: '{icon} 공식 등급: {tier} · {name} (Lv.{lv})',
+      towerStatsLine: '최고 기록 {best}F · NEAR MISS {nm}회 · 획득 +{np} NP',
+      towerDiagLine: '📋 탈락 분석 ({reason}): {detail}',
+      towerDrillModalBtn: '🏋️ {fl}F 패턴 집중 특훈',
+    },
+
+    en: {
+      pageTitle: 'NEURO-PET v11 — LIVING ALPHA · Self-Evolving RL AI',
+      btnHidePanel: '🧠 Hide Panel',
+      btnShowPanel: '🧠 Show Panel',
+      btnFullscreen: '⛶ Fullscreen',
+      btnMuteOn: '🔊 Sound',
+      btnMuteOff: '🔇 Muted',
+      btnExport: '💾 Backup',
+      btnImport: '📂 Load',
+      btnReset: '↺ Reset',
+      btnPraise: '♥ Praise',
+      btnScold: '⚡ Scold',
+      btnSnack: '🍬 Snack',
+      toolFood: '◆ Data',
+      toolHazard: '✴ Firewall',
+      toolWall: '🧱 Wall',
+      toolErase: '✕ Erase',
+      btnCourseCopy: '📋 Copy Map',
+      btnCourseLoad: '📥 Load Map',
+      btnAutoOn: '🤖 Auto-Train ON',
+      btnAutoOff: '🤖 Auto-Train OFF',
+      lblRays: 'Rays',
+      tabBrain: '🧠 Brain',
+      tabRaising: '🌱 Raise',
+      tabSkills: '⚡ Skills',
+      cardLiveState: 'Live Training Status',
+      modeExplore: 'Exploring',
+      modeExploit: 'Neural Policy',
+      mTrain: 'Train Steps',
+      mEats: 'Data Eaten',
+      mHits: 'Hits Taken',
+      mLoss: 'TD Loss',
+      lblEps: 'Curiosity (ε):',
+      lblAutoEps: 'Auto Decay',
+      cardBrain: 'ALPHA Tactical Brain (55,655 + Plan)',
+      cardChart: 'Learning Curve (Reward / 3s)',
+      chartCollecting: 'Collecting data…',
+      cardProfile: 'AI Profile & IQ Grade',
+      lblPers: 'Training Style (Changes Reward Function)',
+      cardMissions: 'Training Missions (Instant NP)',
+      cardBadges: 'Achievement Badges',
+      cardSkillTree: 'Neural Skill Tree',
+      btnAdoptChamp: '👑 Adopt Champ',
+      btnNextGen: '⏭ Next Gen',
+      btnTowerRetryDrill: '🗼 Retry Tower',
+      btnTowerRestart: '🗼 Retry from 1F',
+      btnToSandbox: 'To Sandbox',
+      btnRetry: 'Try Again',
+      act0: 'Fwd', act1: 'Left', act2: 'Right', act3: 'Hard L', act4: 'Hard R', act5: 'Dash',
+      st_sandbox: 'Sandbox',
+      st_sandbox_d: 'Place data, firewalls & walls freely, or share custom training courses.',
+      st_tower: '🗼 Challenge Tower',
+      st_tower_d: 'Pure AI skill test! Climb 100 floors with your trained brain & drill stuck floors in 1 click.',
+      st_roguelike: '⚔ Roguelike',
+      st_roguelike_d: 'Clear dungeon floors with your trained AI, pick relics & defeat bosses every 5F!',
+      st_survival: '🔥 Survival',
+      st_survival_d: 'Eat data before energy drains as waves & morphing maps escalate every 15s!',
+      st_evo_lab: '🧬 Evo Lab',
+      st_evo_lab_d: '12 AIs compete & evolve across escalating obstacle maps every generation!',
+      st_ch1: 'Exam 1: Forage', st_ch1_d: 'Eat 9 data blocks within 30s (max 3 hits).',
+      st_ch2: 'Exam 2: Dodge', st_ch2_d: 'Weave past firewalls and eat 10 data within 30s.',
+      st_ch3: 'Exam 3: Virus', st_ch3_d: 'Dodge moving drones and eat 11 data within 35s.',
+      st_ch4: 'Exam 4: Maze', st_ch4_d: 'Navigate walls & drones to eat 12 data within 40s.',
+      mod_fog: 'Fog Zone', mod_turbo: 'Turbo Zone', mod_poison: 'Poison Data', mod_hunter: 'Hunter Chase', mod_gravity: 'Gravity Well',
+      tier_gm: 'Grandmaster', tier_m: 'Master', tier_d: 'Diamond', tier_p: 'Platinum', tier_g: 'Gold', tier_s: 'Silver', tier_b: 'Bronze',
+      evo_0: 'Proto Cell', evo_1: 'Neuron Larva', evo_2: 'Cyber Ray', evo_3: 'Neon Jelly', evo_4: 'Plasma Shark',
+      evo_5: 'Quantum Dragon', evo_6: 'Crystal Phoenix', evo_7: 'Nebula Leviathan', evo_8: 'Supernova Archon', evo_9: 'Omega Singularity',
+      initChat: 'Hi Trainer! What should we practice today? I want to climb the Challenge Tower! ✨',
+      initChatBtn: '🗼 Enter Tower!',
+      pureVerify: '🔒 Pure AI Eval',
+      liveTrainOn: 'Live Train ON',
+      infHp: '♾ Infinite HP',
+      instinctFmt: 'Reflections {r} · Wall×{w} · Dodge×{d} · Hunt×{f}',
+      towerFailChat: 'Ouch, stuck on {fl}F… 😥{note} Can we drill {fl}F so I can master it?',
+      towerDrillBtn: '🏋️ Drill {fl}F!',
+      towerRetryBtn: '🗼 Retry Now!',
+      nearMissChat: 'Trainer! Did you see my {n}x NEAR MISS dodge?! Can I have a golden snack? 🍬',
+      giveSnackBtn: '🍬 Give Snack',
+      givePraiseBtn: '♥ Praise',
+      confidentChat: 'Avoidance is {av}% with {r} self-reflections! Let’s beat my Tower record ({best}F)!',
+      startTowerBtn: '🗼 Climb Tower!',
+      goEvoBtn: '🧬 Evo Lab',
+      goSurvBtn: '🔥 Survival',
+      openSkillBtn: '⚡ Open Skills',
+      skillAskChat: 'We have {np} NP saved! Upgrading a skill will make my dodging way sharper!',
+      boredChat: 'Sandbox is too easy now! Take me to Evo Lab or Survival to get stronger 🔥',
+      autoOnChat: '🤖 Auto-Train ON! When I fail a Tower floor, I will drill, self-reflect, and retry automatically!',
+      autoOffChat: 'Auto-Train OFF. Guide me directly whenever you like!',
+      autoDrillChat: '🤖 [Auto-Train] Drilling {fl}F weakness for 10s before retrying!',
+      autoRetryChat: '🤖 [Auto-Train] Drill complete! ({r} reflections) Climbing from 1F again! 🗼',
+      towerClearedChat: '👑 Trainer!! We conquered all 100 floors of the Challenge Tower!! 🎉',
+      drillChat: 'Mastering {fl}F patterns! 🧠 ({r} reflections) Ready to retry the Tower anytime!',
+      towerEndTitle: '🗼 Challenge Tower {fl}F Ended',
+      towerWinTitle: '👑 100F Tower Conquered!',
+      towerTierLine: '{icon} Official Tier: {tier} · {name} (Lv.{lv})',
+      towerStatsLine: 'Best {best}F · {nm} Near Misses · +{np} NP',
+      towerDiagLine: '📋 Diagnosis ({reason}): {detail}',
+      towerDrillModalBtn: '🏋️ Drill {fl}F Pattern',
+    },
+
+    zh: {
+      pageTitle: 'NEURO-PET v11 — LIVING ALPHA · 自主进化强化学习AI',
+      btnHidePanel: '🧠 隐藏面板',
+      btnShowPanel: '🧠 显示面板',
+      btnFullscreen: '⛶ 全屏',
+      btnMuteOn: '🔊 音效',
+      btnMuteOff: '🔇 静音',
+      btnExport: '💾 备份大脑',
+      btnImport: '📂 导入',
+      btnReset: '↺ 重置',
+      btnPraise: '♥ 表扬',
+      btnScold: '⚡ 训斥',
+      btnSnack: '🍬 零食',
+      toolFood: '◆ 数据',
+      toolHazard: '✴ 防火墙',
+      toolWall: '🧱 墙壁',
+      toolErase: '✕ 橡皮',
+      btnCourseCopy: '📋 复制地图',
+      btnCourseLoad: '📥 导入地图',
+      btnAutoOn: '🤖 自主训练 ON',
+      btnAutoOff: '🤖 自主训练 OFF',
+      lblRays: '视线',
+      tabBrain: '🧠 大脑',
+      tabRaising: '🌱 养成',
+      tabSkills: '⚡ 技能',
+      cardLiveState: '实时学习状态',
+      modeExplore: '探索试错',
+      modeExploit: '神经网络决策',
+      mTrain: '训练次数',
+      mEats: '吞噬数据',
+      mHits: '碰撞次数',
+      mLoss: '误差 (Loss)',
+      lblEps: '好奇心 (ε):',
+      lblAutoEps: '自动衰减',
+      cardBrain: 'ALPHA 战术大脑 (55,655 + 预测)',
+      cardChart: '学习曲线 (每3秒奖励/数据)',
+      chartCollecting: '收集数据中…',
+      cardProfile: 'AI 档案与智商评级',
+      lblPers: '训练倾向 (改变实际奖励函数)',
+      cardMissions: '训练任务 (完成即得NP)',
+      cardBadges: '养成勋章图鉴',
+      cardSkillTree: '神经技能树',
+      btnAdoptChamp: '👑 移植冠军脑',
+      btnNextGen: '⏭ 下一代',
+      btnTowerRetryDrill: '🗼 重挑高塔',
+      btnTowerRestart: '🗼 从1层重挑',
+      btnToSandbox: '返回训练场',
+      btnRetry: '再次挑战',
+      act0: '直行', act1: '左转', act2: '右转', act3: '急左', act4: '急右', act5: '冲刺',
+      st_sandbox: '自由训练场',
+      st_sandbox_d: '自由放置数据、防火墙和墙壁，并可分享自定义训练地图。',
+      st_tower: '🗼 挑战之塔',
+      st_tower_d: '纯AI实力检验！用训练好的大脑冲击100层，卡关可一键特训！',
+      st_roguelike: '⚔ 肉鸽地牢',
+      st_roguelike_d: '逐层突破地牢、三选一遗物，每5层挑战强力Boss！',
+      st_survival: '🔥 无尽生存',
+      st_survival_d: '能量耗尽前吞噬数据，每15秒地图变形与波次升级！',
+      st_evo_lab: '🧬 进化实验室',
+      st_evo_lab_d: '12只AI同场竞争进化，每代障碍与地图难度递增！',
+      st_ch1: '测验1: 觅食', st_ch1_d: '30秒内吃掉9个数据（碰撞不超过3次）。',
+      st_ch2: '测验2: 闪避', st_ch2_d: '躲避防火墙，30秒内吃掉10个数据。',
+      st_ch3: '测验3: 病毒', st_ch3_d: '躲避移动无人机，35秒内吃掉11个数据。',
+      st_ch4: '测验4: 迷宫', st_ch4_d: '穿越墙壁与无人机，40秒内吃掉12个数据。',
+      mod_fog: '迷雾区', mod_turbo: '加速带', mod_poison: '剧毒数据', mod_hunter: '猎手追击', mod_gravity: '重力漩涡',
+      tier_gm: '宗师', tier_m: '大师', tier_d: '钻石', tier_p: '铂金', tier_g: '黄金', tier_s: '白银', tier_b: '青铜',
+      evo_0: '原始细胞', evo_1: '神经幼体', evo_2: '赛博鳐鱼', evo_3: '霓虹水母', evo_4: '等离子鲨',
+      evo_5: '量子巨龙', evo_6: '水晶凤凰', evo_7: '星云利维坦', evo_8: '超新星执政官', evo_9: '欧米茄奇点',
+      initChat: '主人你好！今天想怎么训练我呢？我想去挑战100层高塔！✨',
+      initChatBtn: '🗼 挑战高塔！',
+      pureVerify: '🔒 纯AI检验',
+      liveTrainOn: '实时训练 ON',
+      infHp: '♾ 无限生命',
+      instinctFmt: '自我反思 {r}次 · 避墙×{w} · 闪避×{d} · 捕食×{f}',
+      towerFailChat: '呜哇，卡在 {fl} 层了… 😥{note} 可以针对 {fl} 层特训一下吗？',
+      towerDrillBtn: '🏋️ 特训 {fl}F！',
+      towerRetryBtn: '🗼 立即重挑！',
+      nearMissChat: '主人！看到我刚才连续 {n} 次极限擦身闪避了吗？能给个黄金零食吗~ 🍬',
+      giveSnackBtn: '🍬 喂零食',
+      givePraiseBtn: '♥ 表扬',
+      confidentChat: '当前闪避率 {av}%，已自我反思 {r} 次！我想去打破高塔记录({best}F)！',
+      startTowerBtn: '🗼 出发爬塔！',
+      goEvoBtn: '🧬 进化实验室',
+      goSurvBtn: '🔥 无尽生存',
+      openSkillBtn: '⚡ 打开技能',
+      skillAskChat: '已经攒了 {np} NP啦！升一个技能我就能闪得更灵活！',
+      boredChat: '自由训练场太简单啦！带我去进化实验室或无尽生存变强吧 🔥',
+      autoOnChat: '🤖 自主训练已开启！卡关时我会自动特训复盘，然后再次冲击高塔！',
+      autoOffChat: '已关闭自主训练，请主人亲自指导我吧！',
+      autoDrillChat: '🤖 [自主训练] 自动开始 {fl}F 弱点特训！10秒后再次挑战！',
+      autoRetryChat: '🤖 [自主训练] 特训完成！(反思 {r}次) 从1层重新冲击高塔！🗼',
+      towerClearedChat: '👑 主人！！我完全征服了挑战之塔100层！！我最棒了吧？！🎉',
+      drillChat: '正在熟悉 {fl} 层地形！🧠 (反思 {r}次) 随时可以重挑高塔！',
+      towerEndTitle: '🗼 挑战之塔 {fl}F 结束',
+      towerWinTitle: '👑 100层高塔完全征服！',
+      towerTierLine: '{icon} 官方段位: {tier} · {name} (Lv.{lv})',
+      towerStatsLine: '最高记录 {best}F · 极限闪避 {nm}次 · 获得 +{np} NP',
+      towerDiagLine: '📋 失败分析 ({reason}): {detail}',
+      towerDrillModalBtn: '🏋️ 特训 {fl}F 关卡',
+    },
+
+    ja: {
+      pageTitle: 'NEURO-PET v11 — LIVING ALPHA · 自己進化AI育成',
+      btnHidePanel: '🧠 パネル非表示',
+      btnShowPanel: '🧠 パネル表示',
+      btnFullscreen: '⛶ 全画面',
+      btnMuteOn: '🔊 音声',
+      btnMuteOff: '🔇 消音',
+      btnExport: '💾 脳保存',
+      btnImport: '📂 読込',
+      btnReset: '↺ 初期化',
+      btnPraise: '♥ ほめる',
+      btnScold: '⚡ しかる',
+      btnSnack: '🍬 おやつ',
+      toolFood: '◆ データ',
+      toolHazard: '✴ 障壁',
+      toolWall: '🧱 壁',
+      toolErase: '✕ 消去',
+      btnCourseCopy: '📋 コース保存',
+      btnCourseLoad: '📥 コース読込',
+      btnAutoOn: '🤖 自律学習 ON',
+      btnAutoOff: '🤖 自律学習 OFF',
+      lblRays: '視界線',
+      tabBrain: '🧠 脳',
+      tabRaising: '🌱 育成',
+      tabSkills: '⚡ スキル',
+      cardLiveState: 'リアルタイム学習状態',
+      modeExplore: '探索（試行錯誤）',
+      modeExploit: 'ニューラル判断',
+      mTrain: '学習回数',
+      mEats: '獲得データ',
+      mHits: '衝突回数',
+      mLoss: '誤差 (Loss)',
+      lblEps: '好奇心 (ε):',
+      lblAutoEps: '自動減少',
+      cardBrain: 'ALPHA 戦術脳 (55,655 + 予測)',
+      cardChart: '学習曲線 (3秒毎の報酬/獲得)',
+      chartCollecting: 'データ収集中…',
+      cardProfile: 'AIプロフィール＆IQ評価',
+      lblPers: '育成方針（報酬関数を変更）',
+      cardMissions: '訓練ミッション（達成でNP）',
+      cardBadges: '育成勲章図鑑',
+      cardSkillTree: 'ニューラルスキルツリー',
+      btnAdoptChamp: '👑 1位の脳を移植',
+      btnNextGen: '⏭ 次の世代へ',
+      btnTowerRetryDrill: '🗼 塔へ再挑戦',
+      btnTowerRestart: '🗼 1Fから再挑戦',
+      btnToSandbox: '訓練場へ',
+      btnRetry: '再挑戦',
+      act0: '直進', act1: '左旋回', act2: '右旋回', act3: '急左', act4: '急右', act5: 'ダッシュ',
+      st_sandbox: '自由訓練場',
+      st_sandbox_d: 'データ・障壁・壁を自由に配置してコースコードで共有できます。',
+      st_tower: '🗼 挑戦の塔',
+      st_tower_d: '介入不可！育てたAIの純粋な実力で100階を目指せ。詰まった階はワンクリック特訓！',
+      st_roguelike: '⚔ ローグライク',
+      st_roguelike_d: 'AIで階層を突破し遺物（3択）を集めよう！5階ごとにボス登場！',
+      st_survival: '🔥 無限サバイバル',
+      st_survival_d: 'エネルギーが尽きる前にデータを食べ、15秒毎のウェーブと地形変化を生き残れ！',
+      st_evo_lab: '🧬 進化実験室',
+      st_evo_lab_d: '12体のAIが競い合い、世代ごとに障害物とマップが難化します！',
+      st_ch1: '試験1: 探索', st_ch1_d: '30秒以内にデータ9個を獲得（衝突3回以下）。',
+      st_ch2: '試験2: 回避', st_ch2_d: '障壁を避けて30秒以内にデータ10個を獲得。',
+      st_ch3: '試験3: ウイルス', st_ch3_d: '動くドローンを避けて35秒以内にデータ11個を獲得。',
+      st_ch4: '試験4: 迷路', st_ch4_d: '壁とドローンを避けて40秒以内にデータ12個を獲得。',
+      mod_fog: '霧エリア', mod_turbo: '加速ゾーン', mod_poison: '毒データ', mod_hunter: 'ハンター追跡', mod_gravity: '重力場',
+      tier_gm: 'グランドマスター', tier_m: 'マスター', tier_d: 'ダイヤ', tier_p: 'プラチナ', tier_g: 'ゴールド', tier_s: 'シルバー', tier_b: 'ブロンズ',
+      evo_0: '原始細胞', evo_1: 'ニューロン幼生', evo_2: 'サイバーエイ', evo_3: 'ネオンクラゲ', evo_4: 'プラズマシャーク',
+      evo_5: '量子ドラゴン', evo_6: 'クリスタルフェニックス', evo_7: '星雲リヴァイアサン', evo_8: '超新星アルコン', evo_9: 'オメガ特異点',
+      initChat: 'マスター、こんにちは！今日はどんな訓練をしますか？挑戦の塔に登ってみたいです！✨',
+      initChatBtn: '🗼 挑戦の塔へ！',
+      pureVerify: '🔒 純粋AI検証',
+      liveTrainOn: 'リアルタイム学習 ON',
+      infHp: '♾ HP無制限',
+      instinctFmt: '自己反省 {r}回 · 壁×{w} · 回避×{d} · 探索×{f}',
+      towerFailChat: 'うう、{fl}Fで止まっちゃいました… 😥{note} {fl}Fだけ集中特訓したいです！',
+      towerDrillBtn: '🏋️ {fl}Fを特訓！',
+      towerRetryBtn: '🗼 すぐ再挑戦！',
+      nearMissChat: 'マスター！今の{n}連続ニアミス回避見ました？！おやつください〜 🍬',
+      giveSnackBtn: '🍬 おやつをあげる',
+      givePraiseBtn: '♥ ほめる',
+      confidentChat: '回避率{av}%、自己反省{r}回完了！今なら挑戦の塔の最高記録({best}F)を更新できそうです！',
+      startTowerBtn: '🗼 挑戦の塔へ出発！',
+      goEvoBtn: '🧬 進化実験室へ',
+      goSurvBtn: '🔥 無限サバイバル',
+      openSkillBtn: '⚡ スキルを開く',
+      skillAskChat: 'NPが{np}も貯まりました！スキルを1つ上げればもっと機敏に避けられます！',
+      boredChat: '自由訓練場はもう余裕です！進化実験室やサバイバルでもっと強くなりたいです 🔥',
+      autoOnChat: '🤖 自律学習モードON！詰まった階があれば自分で特訓・復習して再挑戦します！',
+      autoOffChat: '自律学習をオフにしました。マスターの指示で訓練します！',
+      autoDrillChat: '🤖 [自律学習] {fl}Fの弱点特訓を自動開始！10秒復習して再挑戦します！',
+      autoRetryChat: '🤖 [自律学習] 特訓完了！(反省{r}回) 1Fからもう一度挑戦します！🗼',
+      towerClearedChat: '👑 マスター！！挑戦の塔100階を完全制覇しました！！🎉',
+      drillChat: '{fl}Fのパターンを体に覚えさせています！🧠 (反省{r}回) いつでも再挑戦できます！',
+      towerEndTitle: '🗼 挑戦の塔 {fl}F 終了',
+      towerWinTitle: '👑 100F 完全制覇！',
+      towerTierLine: '{icon} 公式ランク: {tier} · {name} (Lv.{lv})',
+      towerStatsLine: '最高記録 {best}F · ニアミス {nm}回 · 獲得 +{np} NP',
+      towerDiagLine: '📋 敗因分析 ({reason}): {detail}',
+      towerDrillModalBtn: '🏋️ {fl}Fパターン特訓',
+    },
+  };
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved && SUPPORTED.includes(saved)) return saved;
+    } catch (e) {}
+    const nav = (navigator.language || 'ko').toLowerCase();
+    if (nav.startsWith('ko')) return 'ko';
+    if (nav.startsWith('ja')) return 'ja';
+    if (nav.startsWith('zh')) return 'zh';
+    return 'en';
+  }
+
+  let lang = detectLang();
+  const listeners = [];
+
+  function t(key, vars = null) {
+    let str = (DICT[lang] && DICT[lang][key]) || DICT.ko[key] || key;
+    if (vars) {
+      for (const k in vars) str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+    }
+    return str;
+  }
+
+  function applyDom() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (k) el.textContent = t(k);
+    });
+    const sel = document.getElementById('selLang');
+    if (sel) sel.value = lang;
+  }
+
+  function setLang(newLang) {
+    if (!SUPPORTED.includes(newLang)) return;
+    lang = newLang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyDom();
+    listeners.forEach(fn => fn(lang));
+  }
+
+  return {
+    get lang() { return lang; },
+    t,
+    setLang,
+    applyDom,
+    onChange(fn) { listeners.push(fn); },
+  };
+})();
+
+
 /* === dqn.js === */
 // ============================================================
 //  NEURO-PET v10 ALPHA-BRAIN: High-Efficiency Dueling DQN + Lookahead
@@ -3617,18 +4089,19 @@ const Sim = (() => {
   }
 
   function evaluateCompanionSpeech(trigger = 'idle') {
+    const T = (k, v) => (typeof I18N !== 'undefined' ? I18N.t(k, v) : k);
     const stage = getStage();
     const iqInfo = computeIQ();
-    const minGap = trigger === 'idle' ? 540 : 120; // ~9s between idle chatter
+    const minGap = trigger === 'idle' ? 540 : 120;
     if (trigger === 'idle' && state.tick - state.lastSpeechTick < minGap) return;
 
     if (trigger === 'nearmiss' && state.nearMissCombo >= 2) {
       speak(
-        `주인님! 방금 아슬아슬하게 ${state.nearMissCombo}연속 회피한 거 보셨어요?! 저 잘했죠? 간식 하나만 주세요~ 🍬`,
+        T('nearMissChat', { n: state.nearMissCombo }),
         'excited',
         [
-          { label: '🍬 간식 주기', act: 'snack' },
-          { label: '♥ 칭찬하기', act: 'praise' },
+          { label: T('giveSnackBtn'), act: 'snack' },
+          { label: T('givePraiseBtn'), act: 'praise' },
         ]
       );
       return;
@@ -3637,13 +4110,13 @@ const Sim = (() => {
     if (trigger === 'towerFail') {
       const fl = state.tower.floor;
       const notes = selfReflect('towerFail', state.tower.failReasons);
-      const noteTxt = notes.length ? ` 방금 혼자 복습해서 [${notes[0]}] 조정했어요!` : ' 방금 실수 장면을 8번 집중 복습했어요!';
+      const noteTxt = notes.length ? ` [${notes[0]}]` : '';
       speak(
-        `으악, ${fl}층에서 막혔어요… 😥${noteTxt} ${fl}층 패턴만 집중 특훈해 보고 싶어요!`,
+        T('towerFailChat', { fl, note: noteTxt }),
         'determined',
         [
-          { label: `🏋️ ${fl}F 집중 특훈하자!`, act: 'towerDrill', arg: fl },
-          { label: '🗼 바로 다시 도전!', act: 'towerStart' },
+          { label: T('towerDrillBtn', { fl }), act: 'towerDrill', arg: fl },
+          { label: T('towerRetryBtn'), act: 'towerStart' },
         ]
       );
       return;
@@ -3652,14 +4125,13 @@ const Sim = (() => {
     if (trigger === 'evolve') {
       const info = getEvoInfo(state.evoLevel);
       speak(
-        `우와! Lv.${state.evoLevel} [${info.name}]로 성장했어요! ✨ 지금 바로 도전의 탑 가서 얼마나 강해졌는지 시험해 보고 싶어요!`,
+        `Lv.${state.evoLevel} [${T('evo_' + info.majorIdx)}] ✨`,
         'excited',
-        [{ label: '🗼 도전의 탑 가자!', act: 'towerStart' }]
+        [{ label: T('startTowerBtn'), act: 'towerStart' }]
       );
       return;
     }
 
-    // Idle state-driven requests!
     const canBuySkill = SKILLS.find(s => {
       const lv = state.skills[s.id] || 0;
       return lv < s.max && state.np >= s.costs[lv];
@@ -3667,49 +4139,42 @@ const Sim = (() => {
 
     if (stage.mode === 'sandbox' && iqInfo.avoidance >= 82 && Math.random() < 0.45) {
       speak(
-        `주인님, 지금 회피율 ${iqInfo.avoidance}%에 자가 반성 ${state.instincts.reflections}회 완료했어요! 이제 도전의 탑 올라가서 최고 기록(${state.tower.bestFloor}F) 깨보고 싶어요!`,
+        T('confidentChat', { av: iqInfo.avoidance, r: state.instincts.reflections, best: state.tower.bestFloor }),
         'confident',
         [
-          { label: '🗼 도전의 탑 출발!', act: 'towerStart' },
-          { label: '🧬 진화 실험실 가자', act: 'evoLab' },
+          { label: T('startTowerBtn'), act: 'towerStart' },
+          { label: T('goEvoBtn'), act: 'evoLab' },
         ]
       );
     } else if (canBuySkill && Math.random() < 0.4) {
       speak(
-        `NP가 ${state.np.toLocaleString()}이나 모였어요! [${canBuySkill.icon} ${canBuySkill.name}] 스킬 올려주시면 훨씬 날렵하게 움직일 수 있어요!`,
+        T('skillAskChat', { np: state.np.toLocaleString() }),
         'curious',
-        [{ label: '⚡ 스킬 탭 열기', act: 'openSkills' }]
+        [{ label: T('openSkillBtn'), act: 'openSkills' }]
       );
     } else if (stage.mode === 'tower' && state.tower.drill) {
       speak(
-        `${state.tower.floor}층 패턴 몸에 익히는 중이에요! 🧠 (자가 반성 ${state.instincts.reflections}회) 준비되시면 탑에 다시 도전할게요!`,
+        T('drillChat', { fl: state.tower.floor, r: state.instincts.reflections }),
         'focused',
-        [{ label: '🗼 지금 탑 재도전!', act: 'towerStart' }]
+        [{ label: T('towerRetryBtn'), act: 'towerStart' }]
       );
     } else if (stage.mode === 'sandbox') {
-      const ideas = [
-        {
-          text: '자유 훈련장은 이제 슬슬 익숙해졌어요! 장애물을 더 놓아주시거나 무한 서바이벌에서 훈련하고 싶어요 🔥',
-          actions: [{ label: '🔥 무한 서바이벌', act: 'survival' }, { label: '🧬 진화 실험실', act: 'evoLab' }],
-        },
-        {
-          text: `방금 혼자 궤적을 분석해서 코너링 본능(×${state.instincts.wallMargin.toFixed(2)})을 다듬고 있어요. 잘할 때 칭찬해 주시면 더 빨리 배워요! ♥`,
-          actions: [{ label: '♥ 칭찬하기', act: 'praise' }, { label: '🍬 황금 간식', act: 'snack' }],
-        },
-      ];
-      const pick = ideas[Math.floor(Math.random() * ideas.length)];
-      speak(pick.text, 'happy', pick.actions);
+      speak(
+        T('boredChat'),
+        'happy',
+        [
+          { label: T('goSurvBtn'), act: 'survival' },
+          { label: T('goEvoBtn'), act: 'evoLab' },
+        ]
+      );
     }
   }
 
   function setAutoCoach(on) {
+    const T = (k, v) => (typeof I18N !== 'undefined' ? I18N.t(k, v) : k);
     state.autoCoach = !!on;
     state.autoCoachTimer = 0;
-    if (state.autoCoach) {
-      speak('🤖 자율 학습 모드 ON! 이제 막히는 층이 있으면 제가 알아서 특훈하고 복습한 뒤 다시 도전할게요!', 'excited', []);
-    } else {
-      speak('자율 학습을 껐어요. 주인님이 원하시는 모드로 직접 훈련시켜 주세요!', 'happy', []);
-    }
+    speak(state.autoCoach ? T('autoOnChat') : T('autoOffChat'), state.autoCoach ? 'excited' : 'happy', []);
     emit('stats');
   }
 
@@ -4325,7 +4790,8 @@ const Sim = (() => {
       const btn = document.createElement('button');
       btn.className = 'stage-btn' + (Sim.state.stageId === s.id ? ' active' : '');
       const cleared = Sim.state.clearedStages[s.id] ? '<span class="cleared">✓</span>' : '';
-      btn.innerHTML = `<span>${s.name}</span>${cleared}`;
+      const lbl = I18N.t('st_' + s.id) !== ('st_' + s.id) ? I18N.t('st_' + s.id) : s.name;
+      btn.innerHTML = `<span>${lbl}</span>${cleared}`;
       btn.onclick = () => {
         Sound.click();
         $('challengeModal').classList.add('hidden');
@@ -4336,7 +4802,8 @@ const Sim = (() => {
       bar.appendChild(btn);
     }
     const cur = Sim.getStage();
-    $('stageDesc').textContent = cur.desc;
+    const descKey = 'st_' + cur.id + '_d';
+    $('stageDesc').textContent = I18N.t(descKey) !== descKey ? I18N.t(descKey) : cur.desc;
     $('challengeHud').classList.toggle('hidden', cur.mode !== 'challenge');
     $('towerHud').classList.toggle('hidden', cur.mode !== 'tower');
     $('roguelikeHud').classList.toggle('hidden', cur.mode !== 'roguelike');
@@ -4853,7 +5320,7 @@ const Sim = (() => {
     const ag = Sim.agent;
     const info = getEvoInfo(st.evoLevel);
     const evoEl = $('evoBadge');
-    evoEl.textContent = info.name;
+    evoEl.textContent = `Lv.${st.evoLevel} ${I18N.t('evo_' + info.majorIdx)}`;
     evoEl.style.color = info.color;
     evoEl.style.borderColor = info.color;
 
@@ -4862,6 +5329,7 @@ const Sim = (() => {
     $('evoProgTxt').textContent = prog.pct >= 100 ? 'Lv.100 MAX' : `${prog.cur}/${prog.target}`;
 
     $('mNp').textContent = st.np.toLocaleString('en-US');
+    if ($('mNp2')) $('mNp2').textContent = st.np.toLocaleString('en-US');
     if (st.np !== lastNp) {
       lastNp = st.np;
       const canBuy = SKILLS.some(sk => {
@@ -4882,8 +5350,10 @@ const Sim = (() => {
     if (ag.manualEpsilon === null) $('rngEps').value = epsPct;
 
     const badge = $('modeBadge');
-    if (ag.wasExplore) { badge.textContent = '탐험 (시행착오)'; badge.classList.remove('exploit'); }
-    else { badge.textContent = '신경망 판단'; badge.classList.add('exploit'); }
+    if (ag.wasExplore) { badge.textContent = I18N.t('modeExplore'); badge.classList.remove('exploit'); }
+    else { badge.textContent = I18N.t('modeExploit'); badge.classList.add('exploit'); }
+
+    const tierKey = fl => fl >= 86 ? 'tier_gm' : fl >= 71 ? 'tier_m' : fl >= 51 ? 'tier_d' : fl >= 36 ? 'tier_p' : fl >= 21 ? 'tier_g' : fl >= 11 ? 'tier_s' : 'tier_b';
 
     const stage = Sim.getStage();
     if (stage.mode === 'challenge') {
@@ -4893,16 +5363,16 @@ const Sim = (() => {
     } else if (stage.mode === 'tower') {
       const tw = st.tower;
       const tier = Sim.getTowerTier(tw.floor);
-      $('twFloor').textContent = (tw.drill ? `🏋️ ${tw.floor}F 특훈` : `🗼 ${tw.floor}F`) + (st.boss ? ' BOSS' : '');
-      $('twTier').textContent = tw.drill ? '실시간 학습 ON' : `${tier.icon} ${tier.name}`;
+      $('twFloor').textContent = (tw.drill ? `🏋️ ${tw.floor}F` : `🗼 ${tw.floor}F`) + (st.boss ? ' BOSS' : '');
+      $('twTier').textContent = tw.drill ? I18N.t('liveTrainOn') : `${tier.icon} ${I18N.t(tierKey(tw.floor))}`;
       $('twTier').style.color = tw.drill ? '#7cff8a' : tier.color;
-      $('twHearts').textContent = tw.drill ? '♾ 무제한 체력' : ('❤'.repeat(Math.max(0, tw.hp)) + '🖤'.repeat(Math.max(0, tw.maxHp - tw.hp)));
-      $('twGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${tw.eats}/${tw.goal}`;
+      $('twHearts').textContent = tw.drill ? I18N.t('infHp') : ('❤'.repeat(Math.max(0, tw.hp)) + '🖤'.repeat(Math.max(0, tw.maxHp - tw.hp)));
+      $('twGoal').textContent = st.boss ? `BOSS ${st.boss.hp}/${st.boss.maxHp}` : `${tw.eats}/${tw.goal}`;
       $('twTimeWrap').classList.toggle('hidden', tw.drill);
       $('twTime').textContent = tw.timeLeft.toFixed(1) + 's';
       $('twMods').textContent = st.activeMods.length
-        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' · ')
-        : '🔒 순수 AI 검증';
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${I18N.t('mod_' + id)}`).join(' · ')
+        : I18N.t('pureVerify');
       $('twBest').textContent = Math.max(tw.bestFloor, tw.drill ? 0 : tw.floor) + 'F';
       $('btnTowerRetryFromDrill').classList.toggle('hidden', !tw.drill);
       const lockCtrl = Sim.isPureTower();
@@ -4913,7 +5383,7 @@ const Sim = (() => {
       $('rgFloor').textContent = rg.floor + 'F' + (st.boss ? ' BOSS' : '');
       const hearts = '❤'.repeat(Math.max(0, rg.hp)) + '🖤'.repeat(Math.max(0, rg.maxHp - rg.hp)) + (rg.shield > 0 ? ` 🛡×${rg.shield}` : '');
       $('rgHearts').textContent = hearts;
-      $('rgGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
+      $('rgGoal').textContent = st.boss ? `BOSS ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
       $('rgTime').textContent = rg.timeLeft.toFixed(1) + 's';
       $('rgBest').textContent = Math.max(rg.bestFloor, rg.floor) + 'F';
       const relicSig = rg.relics.join(',');
@@ -4937,7 +5407,7 @@ const Sim = (() => {
       $('survEnergyBar').style.background = ePct > 30 ? 'linear-gradient(90deg,#4ff4ff,#7cff8a)' : '#ff4d6d';
       $('survTime').textContent = st.surv.time.toFixed(1) + 's';
       $('survMod').textContent = st.activeMods.length
-        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' ')
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${I18N.t('mod_' + id)}`).join(' ')
         : '';
       $('survScore').textContent = st.surv.score.toLocaleString('en-US');
       $('survBest').textContent = `${st.surv.bestTime.toFixed(1)}s · W${st.surv.bestWave}`;
@@ -4946,36 +5416,36 @@ const Sim = (() => {
       const left = Math.max(0, (st.evoGenDuration - st.evoGenTicks) / 60);
       const curBest = st.evoPop.reduce((m, c) => Math.max(m, Math.round(c.fitness)), st.evoBestFitness);
       $('evoGen').textContent = `Gen ${st.evoGen}`;
-      $('evoDiff').textContent = `Lv.${st.evoLabDiff} ${st.evoLabMapName}`;
+      $('evoDiff').textContent = `Lv.${st.evoLabDiff}`;
       $('evoAlive').textContent = `${alive}/${st.evoPop.length}`;
       $('evoTimer').textContent = left.toFixed(1) + 's';
       $('evoBest').textContent = curBest;
     }
 
-    // Snack cooldown button state
     const snackBtn = $('btnSnack');
     if (st.snackCd > 0) {
       snackBtn.disabled = true;
       snackBtn.innerHTML = `🍬 ${Math.ceil(st.snackCd / 60)}s`;
     } else {
       snackBtn.disabled = stage.mode === 'evo_lab';
-      snackBtn.innerHTML = '🍬 간식 <kbd>R</kbd>';
+      snackBtn.innerHTML = `${I18N.t('btnSnack')} <kbd>R</kbd>`;
     }
   }
 
   let lastTowerFailFloor = 1;
   Sim.on('towerEnd', ({ clearedAll, floor, bestFloor, tier, reason, breakdown, runNp, nearMisses, mods }) => {
     lastTowerFailFloor = floor;
-    $('twResTitle').textContent = clearedAll ? `👑 도전의 탑 100F 완전 정복!` : `🗼 도전의 탑 ${floor}F 종료`;
+    const tierKey = fl => fl >= 86 ? 'tier_gm' : fl >= 71 ? 'tier_m' : fl >= 51 ? 'tier_d' : fl >= 36 ? 'tier_p' : fl >= 21 ? 'tier_g' : fl >= 11 ? 'tier_s' : 'tier_b';
+    $('twResTitle').textContent = clearedAll ? I18N.t('towerWinTitle') : I18N.t('towerEndTitle', { fl: floor });
     $('twResTitle').className = 'cm-title ' + (clearedAll ? 'pass' : 'fail');
-    $('twResTier').textContent = `${tier.icon} 공식 등급: ${tier.name} · ${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
+    $('twResTier').textContent = I18N.t('towerTierLine', { icon: tier.icon, tier: I18N.t(tierKey(clearedAll ? 100 : floor)), name: Sim.state.petName, lv: Sim.state.evoLevel });
     $('twResTier').style.color = tier.color;
-    const modTxt = mods && mods.length ? ` · 변칙: ${mods.map(m => m.icon + m.name).join(', ')}` : '';
-    $('twResStats').textContent = `최고 기록 ${bestFloor}F · NEAR MISS ${nearMisses}회 · 획득 +${runNp} NP${modTxt}`;
+    const modTxt = mods && mods.length ? ` · ${mods.map(m => m.icon + I18N.t('mod_' + m.id)).join(', ')}` : '';
+    $('twResStats').textContent = I18N.t('towerStatsLine', { best: bestFloor, nm: nearMisses, np: runNp }) + modTxt;
     $('twResDiag').textContent = clearedAll
-      ? '✨ 모든 시련을 순수 AI 뇌 실력으로 돌파했습니다!'
-      : `📋 탈락 분석 (${reason}): ${breakdown.length ? breakdown.join(' · ') : reason}`;
-    $('btnTowerDrill').textContent = `🏋️ ${floor}F 패턴 집중 특훈`;
+      ? '✨ 100F CLEAR!'
+      : I18N.t('towerDiagLine', { reason, detail: breakdown.length ? breakdown.join(' · ') : reason });
+    $('btnTowerDrill').textContent = I18N.t('towerDrillModalBtn', { fl: floor });
     $('btnTowerDrill').classList.toggle('hidden', clearedAll);
     $('towerModal').classList.remove('hidden');
     renderSkills();
@@ -4985,7 +5455,6 @@ const Sim = (() => {
     Sound.click();
     $('towerModal').classList.add('hidden');
     Sim.startTowerRun(lastTowerFailFloor, true);
-    toast(`🏋️ ${lastTowerFailFloor}F 패턴 집중 특훈 시작! (실시간 학습 ON · 16배속 추천)`);
   };
   $('btnTowerRestart').onclick = () => {
     Sound.click();
@@ -5000,10 +5469,9 @@ const Sim = (() => {
   $('btnTowerRetryFromDrill').onclick = () => {
     Sound.click();
     Sim.startTowerRun(1, false);
-    toast('🗼 특훈 완료! 1층부터 순수 실력 재도전!');
   };
 
-  // ---------- v11: Living AI Companion Speech Bar & Auto-Coach ----------
+  // ---------- v11: Living AI Companion Speech Bar & Auto-Coach + i18n ----------
   const MOOD_ICONS = { happy: '😊', excited: '🤩', confident: '😎', determined: '😤', curious: '🧐', focused: '🧠' };
   function runCompanionAction(act, arg) {
     Sound.click();
@@ -5020,10 +5488,12 @@ const Sim = (() => {
   function updateCompanionMeta() {
     const inst = Sim.state.instincts;
     $('aiChatName').textContent = `${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
-    $('aiChatInstinct').textContent = `자가 반성 ${inst.reflections}회 · 벽×${inst.wallMargin.toFixed(2)} · 회피×${inst.droneCaution.toFixed(2)} · 먹이×${inst.foodDrive.toFixed(2)}`;
+    $('aiChatInstinct').textContent = I18N.t('instinctFmt', {
+      r: inst.reflections, w: inst.wallMargin.toFixed(2), d: inst.droneCaution.toFixed(2), f: inst.foodDrive.toFixed(2),
+    });
     const btn = $('btnAutoCoach');
     btn.classList.toggle('on', Sim.state.autoCoach);
-    btn.textContent = Sim.state.autoCoach ? '🤖 자율 학습 ON' : '🤖 자율 학습 OFF';
+    btn.textContent = Sim.state.autoCoach ? I18N.t('btnAutoOn') : I18N.t('btnAutoOff');
   }
 
   Sim.on('aiSpeak', ({ text, mood, actions }) => {
@@ -5048,7 +5518,28 @@ const Sim = (() => {
     updateCompanionMeta();
   };
   Sim.on('stats', updateCompanionMeta);
-  updateCompanionMeta();
+
+  function refreshLocalizedUI() {
+    I18N.applyDom();
+    renderStages();
+    updateCompanionMeta();
+    document.querySelectorAll('#qBars .q-name').forEach((el, i) => {
+      el.textContent = I18N.t('act' + i);
+    });
+    if (!Sim.state.lastSpeech) {
+      $('aiChatMsg').textContent = I18N.t('initChat');
+      const initB = $('aiChatInitBtn');
+      if (initB) initB.textContent = I18N.t('initChatBtn');
+    }
+  }
+
+  const selLang = $('selLang');
+  if (selLang) {
+    selLang.value = I18N.lang;
+    selLang.onchange = () => { Sound.click(); I18N.setLang(selLang.value); };
+  }
+  I18N.onChange(refreshLocalizedUI);
+  refreshLocalizedUI();
 
   let lastRelicSig = null;
   Sim.on('raising', () => { if (!$('tabRaising').classList.contains('hidden')) renderRaising(); });

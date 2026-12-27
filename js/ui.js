@@ -33,7 +33,8 @@
       const btn = document.createElement('button');
       btn.className = 'stage-btn' + (Sim.state.stageId === s.id ? ' active' : '');
       const cleared = Sim.state.clearedStages[s.id] ? '<span class="cleared">✓</span>' : '';
-      btn.innerHTML = `<span>${s.name}</span>${cleared}`;
+      const lbl = I18N.t('st_' + s.id) !== ('st_' + s.id) ? I18N.t('st_' + s.id) : s.name;
+      btn.innerHTML = `<span>${lbl}</span>${cleared}`;
       btn.onclick = () => {
         Sound.click();
         $('challengeModal').classList.add('hidden');
@@ -44,7 +45,8 @@
       bar.appendChild(btn);
     }
     const cur = Sim.getStage();
-    $('stageDesc').textContent = cur.desc;
+    const descKey = 'st_' + cur.id + '_d';
+    $('stageDesc').textContent = I18N.t(descKey) !== descKey ? I18N.t(descKey) : cur.desc;
     $('challengeHud').classList.toggle('hidden', cur.mode !== 'challenge');
     $('towerHud').classList.toggle('hidden', cur.mode !== 'tower');
     $('roguelikeHud').classList.toggle('hidden', cur.mode !== 'roguelike');
@@ -561,7 +563,7 @@
     const ag = Sim.agent;
     const info = getEvoInfo(st.evoLevel);
     const evoEl = $('evoBadge');
-    evoEl.textContent = info.name;
+    evoEl.textContent = `Lv.${st.evoLevel} ${I18N.t('evo_' + info.majorIdx)}`;
     evoEl.style.color = info.color;
     evoEl.style.borderColor = info.color;
 
@@ -570,6 +572,7 @@
     $('evoProgTxt').textContent = prog.pct >= 100 ? 'Lv.100 MAX' : `${prog.cur}/${prog.target}`;
 
     $('mNp').textContent = st.np.toLocaleString('en-US');
+    if ($('mNp2')) $('mNp2').textContent = st.np.toLocaleString('en-US');
     if (st.np !== lastNp) {
       lastNp = st.np;
       const canBuy = SKILLS.some(sk => {
@@ -590,8 +593,10 @@
     if (ag.manualEpsilon === null) $('rngEps').value = epsPct;
 
     const badge = $('modeBadge');
-    if (ag.wasExplore) { badge.textContent = '탐험 (시행착오)'; badge.classList.remove('exploit'); }
-    else { badge.textContent = '신경망 판단'; badge.classList.add('exploit'); }
+    if (ag.wasExplore) { badge.textContent = I18N.t('modeExplore'); badge.classList.remove('exploit'); }
+    else { badge.textContent = I18N.t('modeExploit'); badge.classList.add('exploit'); }
+
+    const tierKey = fl => fl >= 86 ? 'tier_gm' : fl >= 71 ? 'tier_m' : fl >= 51 ? 'tier_d' : fl >= 36 ? 'tier_p' : fl >= 21 ? 'tier_g' : fl >= 11 ? 'tier_s' : 'tier_b';
 
     const stage = Sim.getStage();
     if (stage.mode === 'challenge') {
@@ -601,16 +606,16 @@
     } else if (stage.mode === 'tower') {
       const tw = st.tower;
       const tier = Sim.getTowerTier(tw.floor);
-      $('twFloor').textContent = (tw.drill ? `🏋️ ${tw.floor}F 특훈` : `🗼 ${tw.floor}F`) + (st.boss ? ' BOSS' : '');
-      $('twTier').textContent = tw.drill ? '실시간 학습 ON' : `${tier.icon} ${tier.name}`;
+      $('twFloor').textContent = (tw.drill ? `🏋️ ${tw.floor}F` : `🗼 ${tw.floor}F`) + (st.boss ? ' BOSS' : '');
+      $('twTier').textContent = tw.drill ? I18N.t('liveTrainOn') : `${tier.icon} ${I18N.t(tierKey(tw.floor))}`;
       $('twTier').style.color = tw.drill ? '#7cff8a' : tier.color;
-      $('twHearts').textContent = tw.drill ? '♾ 무제한 체력' : ('❤'.repeat(Math.max(0, tw.hp)) + '🖤'.repeat(Math.max(0, tw.maxHp - tw.hp)));
-      $('twGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${tw.eats}/${tw.goal}`;
+      $('twHearts').textContent = tw.drill ? I18N.t('infHp') : ('❤'.repeat(Math.max(0, tw.hp)) + '🖤'.repeat(Math.max(0, tw.maxHp - tw.hp)));
+      $('twGoal').textContent = st.boss ? `BOSS ${st.boss.hp}/${st.boss.maxHp}` : `${tw.eats}/${tw.goal}`;
       $('twTimeWrap').classList.toggle('hidden', tw.drill);
       $('twTime').textContent = tw.timeLeft.toFixed(1) + 's';
       $('twMods').textContent = st.activeMods.length
-        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' · ')
-        : '🔒 순수 AI 검증';
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${I18N.t('mod_' + id)}`).join(' · ')
+        : I18N.t('pureVerify');
       $('twBest').textContent = Math.max(tw.bestFloor, tw.drill ? 0 : tw.floor) + 'F';
       $('btnTowerRetryFromDrill').classList.toggle('hidden', !tw.drill);
       const lockCtrl = Sim.isPureTower();
@@ -621,7 +626,7 @@
       $('rgFloor').textContent = rg.floor + 'F' + (st.boss ? ' BOSS' : '');
       const hearts = '❤'.repeat(Math.max(0, rg.hp)) + '🖤'.repeat(Math.max(0, rg.maxHp - rg.hp)) + (rg.shield > 0 ? ` 🛡×${rg.shield}` : '');
       $('rgHearts').textContent = hearts;
-      $('rgGoal').textContent = st.boss ? `보스 HP ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
+      $('rgGoal').textContent = st.boss ? `BOSS ${st.boss.hp}/${st.boss.maxHp}` : `${rg.eats}/${rg.goal}`;
       $('rgTime').textContent = rg.timeLeft.toFixed(1) + 's';
       $('rgBest').textContent = Math.max(rg.bestFloor, rg.floor) + 'F';
       const relicSig = rg.relics.join(',');
@@ -645,7 +650,7 @@
       $('survEnergyBar').style.background = ePct > 30 ? 'linear-gradient(90deg,#4ff4ff,#7cff8a)' : '#ff4d6d';
       $('survTime').textContent = st.surv.time.toFixed(1) + 's';
       $('survMod').textContent = st.activeMods.length
-        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${Sim.STAGE_MODIFIERS[id].name}`).join(' ')
+        ? st.activeMods.map(id => `${Sim.STAGE_MODIFIERS[id].icon} ${I18N.t('mod_' + id)}`).join(' ')
         : '';
       $('survScore').textContent = st.surv.score.toLocaleString('en-US');
       $('survBest').textContent = `${st.surv.bestTime.toFixed(1)}s · W${st.surv.bestWave}`;
@@ -654,36 +659,36 @@
       const left = Math.max(0, (st.evoGenDuration - st.evoGenTicks) / 60);
       const curBest = st.evoPop.reduce((m, c) => Math.max(m, Math.round(c.fitness)), st.evoBestFitness);
       $('evoGen').textContent = `Gen ${st.evoGen}`;
-      $('evoDiff').textContent = `Lv.${st.evoLabDiff} ${st.evoLabMapName}`;
+      $('evoDiff').textContent = `Lv.${st.evoLabDiff}`;
       $('evoAlive').textContent = `${alive}/${st.evoPop.length}`;
       $('evoTimer').textContent = left.toFixed(1) + 's';
       $('evoBest').textContent = curBest;
     }
 
-    // Snack cooldown button state
     const snackBtn = $('btnSnack');
     if (st.snackCd > 0) {
       snackBtn.disabled = true;
       snackBtn.innerHTML = `🍬 ${Math.ceil(st.snackCd / 60)}s`;
     } else {
       snackBtn.disabled = stage.mode === 'evo_lab';
-      snackBtn.innerHTML = '🍬 간식 <kbd>R</kbd>';
+      snackBtn.innerHTML = `${I18N.t('btnSnack')} <kbd>R</kbd>`;
     }
   }
 
   let lastTowerFailFloor = 1;
   Sim.on('towerEnd', ({ clearedAll, floor, bestFloor, tier, reason, breakdown, runNp, nearMisses, mods }) => {
     lastTowerFailFloor = floor;
-    $('twResTitle').textContent = clearedAll ? `👑 도전의 탑 100F 완전 정복!` : `🗼 도전의 탑 ${floor}F 종료`;
+    const tierKey = fl => fl >= 86 ? 'tier_gm' : fl >= 71 ? 'tier_m' : fl >= 51 ? 'tier_d' : fl >= 36 ? 'tier_p' : fl >= 21 ? 'tier_g' : fl >= 11 ? 'tier_s' : 'tier_b';
+    $('twResTitle').textContent = clearedAll ? I18N.t('towerWinTitle') : I18N.t('towerEndTitle', { fl: floor });
     $('twResTitle').className = 'cm-title ' + (clearedAll ? 'pass' : 'fail');
-    $('twResTier').textContent = `${tier.icon} 공식 등급: ${tier.name} · ${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
+    $('twResTier').textContent = I18N.t('towerTierLine', { icon: tier.icon, tier: I18N.t(tierKey(clearedAll ? 100 : floor)), name: Sim.state.petName, lv: Sim.state.evoLevel });
     $('twResTier').style.color = tier.color;
-    const modTxt = mods && mods.length ? ` · 변칙: ${mods.map(m => m.icon + m.name).join(', ')}` : '';
-    $('twResStats').textContent = `최고 기록 ${bestFloor}F · NEAR MISS ${nearMisses}회 · 획득 +${runNp} NP${modTxt}`;
+    const modTxt = mods && mods.length ? ` · ${mods.map(m => m.icon + I18N.t('mod_' + m.id)).join(', ')}` : '';
+    $('twResStats').textContent = I18N.t('towerStatsLine', { best: bestFloor, nm: nearMisses, np: runNp }) + modTxt;
     $('twResDiag').textContent = clearedAll
-      ? '✨ 모든 시련을 순수 AI 뇌 실력으로 돌파했습니다!'
-      : `📋 탈락 분석 (${reason}): ${breakdown.length ? breakdown.join(' · ') : reason}`;
-    $('btnTowerDrill').textContent = `🏋️ ${floor}F 패턴 집중 특훈`;
+      ? '✨ 100F CLEAR!'
+      : I18N.t('towerDiagLine', { reason, detail: breakdown.length ? breakdown.join(' · ') : reason });
+    $('btnTowerDrill').textContent = I18N.t('towerDrillModalBtn', { fl: floor });
     $('btnTowerDrill').classList.toggle('hidden', clearedAll);
     $('towerModal').classList.remove('hidden');
     renderSkills();
@@ -693,7 +698,6 @@
     Sound.click();
     $('towerModal').classList.add('hidden');
     Sim.startTowerRun(lastTowerFailFloor, true);
-    toast(`🏋️ ${lastTowerFailFloor}F 패턴 집중 특훈 시작! (실시간 학습 ON · 16배속 추천)`);
   };
   $('btnTowerRestart').onclick = () => {
     Sound.click();
@@ -708,10 +712,9 @@
   $('btnTowerRetryFromDrill').onclick = () => {
     Sound.click();
     Sim.startTowerRun(1, false);
-    toast('🗼 특훈 완료! 1층부터 순수 실력 재도전!');
   };
 
-  // ---------- v11: Living AI Companion Speech Bar & Auto-Coach ----------
+  // ---------- v11: Living AI Companion Speech Bar & Auto-Coach + i18n ----------
   const MOOD_ICONS = { happy: '😊', excited: '🤩', confident: '😎', determined: '😤', curious: '🧐', focused: '🧠' };
   function runCompanionAction(act, arg) {
     Sound.click();
@@ -728,10 +731,12 @@
   function updateCompanionMeta() {
     const inst = Sim.state.instincts;
     $('aiChatName').textContent = `${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
-    $('aiChatInstinct').textContent = `자가 반성 ${inst.reflections}회 · 벽×${inst.wallMargin.toFixed(2)} · 회피×${inst.droneCaution.toFixed(2)} · 먹이×${inst.foodDrive.toFixed(2)}`;
+    $('aiChatInstinct').textContent = I18N.t('instinctFmt', {
+      r: inst.reflections, w: inst.wallMargin.toFixed(2), d: inst.droneCaution.toFixed(2), f: inst.foodDrive.toFixed(2),
+    });
     const btn = $('btnAutoCoach');
     btn.classList.toggle('on', Sim.state.autoCoach);
-    btn.textContent = Sim.state.autoCoach ? '🤖 자율 학습 ON' : '🤖 자율 학습 OFF';
+    btn.textContent = Sim.state.autoCoach ? I18N.t('btnAutoOn') : I18N.t('btnAutoOff');
   }
 
   Sim.on('aiSpeak', ({ text, mood, actions }) => {
@@ -756,7 +761,28 @@
     updateCompanionMeta();
   };
   Sim.on('stats', updateCompanionMeta);
-  updateCompanionMeta();
+
+  function refreshLocalizedUI() {
+    I18N.applyDom();
+    renderStages();
+    updateCompanionMeta();
+    document.querySelectorAll('#qBars .q-name').forEach((el, i) => {
+      el.textContent = I18N.t('act' + i);
+    });
+    if (!Sim.state.lastSpeech) {
+      $('aiChatMsg').textContent = I18N.t('initChat');
+      const initB = $('aiChatInitBtn');
+      if (initB) initB.textContent = I18N.t('initChatBtn');
+    }
+  }
+
+  const selLang = $('selLang');
+  if (selLang) {
+    selLang.value = I18N.lang;
+    selLang.onchange = () => { Sound.click(); I18N.setLang(selLang.value); };
+  }
+  I18N.onChange(refreshLocalizedUI);
+  refreshLocalizedUI();
 
   let lastRelicSig = null;
   Sim.on('raising', () => { if (!$('tabRaising').classList.contains('hidden')) renderRaising(); });
