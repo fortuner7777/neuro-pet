@@ -399,7 +399,7 @@ const Sim = (() => {
     emit('raising');
   }
   function dropGoldenSnack() {
-    if (state.snackCd > 0 || isPureTower()) return false;
+    if (state.snackCd > 0) return false;
     const c = state.creature;
     const tx = clamp(c.x + Math.cos(c.angle) * 105, 30, WORLD_W - 30);
     const ty = clamp(c.y + Math.sin(c.angle) * 105, 30, WORLD_H - 30);
@@ -489,7 +489,7 @@ const Sim = (() => {
     return {
       x, y,
       angle: rand(0, Math.PI * 2),
-      angVel: 0, curSpeed: 3.0, r: 14,
+      angVel: 0, curSpeed: 3.0, r: 11,
       trail: [], mood: 0, moodTimer: 0,
       lastState: new Float32Array(BASE_OBS * 2),
       obsRing: [new Float32Array(BASE_OBS), new Float32Array(BASE_OBS), new Float32Array(BASE_OBS)],

@@ -283,7 +283,7 @@ const CreatureRenderer = (() => {
     const { showCrown = false, showEnergyBar = false, shieldActive = false, level = (tierIdx * 10 + 1) } = opts;
     const majorIdx = Math.max(0, Math.min(9, Math.floor((level - 1) / 10)));
     const subTier = (level - 1) % 10; // 0..9 within each major form
-    const growthScale = 1 + subTier * 0.022 + (level >= 100 ? 0.12 : 0);
+    const growthScale = 0.78 + subTier * 0.012 + (level >= 100 ? 0.06 : 0);
 
     drawTrail(ctx, c, bodyColor, majorIdx);
 

@@ -666,7 +666,7 @@
       snackBtn.disabled = true;
       snackBtn.innerHTML = `🍬 ${Math.ceil(st.snackCd / 60)}s`;
     } else {
-      snackBtn.disabled = stage.mode === 'evo_lab' || Sim.isPureTower();
+      snackBtn.disabled = stage.mode === 'evo_lab';
       snackBtn.innerHTML = '🍬 간식 <kbd>R</kbd>';
     }
   }
