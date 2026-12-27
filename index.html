@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>NEURO-PET v10 — ALPHA 전술 예측 DQN · 100층 도전의 탑</title>
+<title>NEURO-PET v11 — LIVING ALPHA · 자가 진화 & 대화하는 AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
@@ -20,7 +20,7 @@
     <div class="brand">
       <span class="dot"></span>
       <h1>NEURO-PET</h1>
-      <span class="tag">ALPHA DQN v10</span>
+      <span class="tag">LIVING ALPHA v11</span>
     </div>
     <div class="status-pills">
       <div class="evo-box">
@@ -47,6 +47,21 @@
     <!-- LEFT: ARENA + CONTROLS -->
     <section class="arena-col">
       <div class="stage-bar" id="stageBar"></div>
+
+      <!-- LIVING AI COMPANION SPEECH BAR -->
+      <div class="ai-chat-bar" id="aiChatBar">
+        <div class="ai-chat-avatar" id="aiChatAvatar">🧠</div>
+        <div class="ai-chat-body">
+          <div class="ai-chat-meta">
+            <span id="aiChatName">NEURO-01</span>
+            <span class="ai-chat-instinct" id="aiChatInstinct">자가 반성 0회 · 벽×1.00 · 회피×1.00</span>
+          </div>
+          <div class="ai-chat-msg" id="aiChatMsg">주인님 안녕하세요! 오늘 어떤 훈련을 해볼까요? 도전의 탑에 올라가 보고 싶어요! ✨</div>
+        </div>
+        <div class="ai-chat-actions" id="aiChatActions">
+          <button class="btn sm primary" id="aiChatInitBtn">🗼 도전의 탑 가자!</button>
+        </div>
+      </div>
 
       <div class="arena-wrap">
         <canvas id="arena" width="1000" height="650"></canvas>
@@ -167,6 +182,7 @@
           <button class="btn sm" data-speed="16">16x</button>
         </div>
 
+        <button class="btn sm" id="btnAutoCoach" title="켜면 막힌 층을 스스로 특훈·복습하고 자동 재도전합니다">🤖 자율 학습 OFF</button>
         <label class="toggle-rays"><input type="checkbox" id="chkRays" checked /> 시야선</label>
       </div>
     </section>

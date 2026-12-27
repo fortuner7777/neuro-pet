@@ -315,6 +315,19 @@ const Sim = (() => {
     thoughtColor: '#4ff4ff',
     thoughtTimer: 0,
 
+    // Self-Learning Tactical Instincts + Autonomous Coach + Companion Speech
+    instincts: {
+      wallMargin: 1.0,
+      droneCaution: 1.0,
+      foodDrive: 1.0,
+      poisonFear: 1.0,
+      reflections: 0,
+    },
+    autoCoach: false,
+    autoCoachTimer: 0,
+    lastSpeechTick: 0,
+    lastSpeech: null,
+
     // Learning curve
     windowReward: 0, windowEats: 0, windowHits: 0, windowTicks: 0,
     history: [],
@@ -1332,6 +1345,21 @@ const Sim = (() => {
       nearMisses: state.tower.nearMisses,
       mods: state.activeMods.map(id => STAGE_MODIFIERS[id]),
     });
+    if (!clearedAll) {
+      evaluateCompanionSpeech('towerFail');
+      if (state.autoCoach) {
+        const failFl = state.tower.floor;
+        setTimeout(() => {
+          if (state.autoCoach && state.tower.over) {
+            state.autoCoachTimer = 0;
+            startTowerRun(failFl, true);
+            speak(`🤖 [자율 학습] ${failFl}F 약점 특훈 자동 시작! 10초 동안 집중 복습하고 다시 도전할게요!`, 'focused', []);
+          }
+        }, 1800);
+      }
+    } else {
+      speak('👑 주인님!! 도전의 탑 100층을 완전히 정복했어요!! 저 최고죠?! 🎉', 'excited', []);
+    }
   }
 
   function handleDamageToMain(hx, hy, stepRRef, reasonKey = 'firewall') {
@@ -1383,19 +1411,94 @@ const Sim = (() => {
     }
   }
 
-  // ---------- AlphaZero-Lite Tactical Trajectory Lookahead Planner ----------
+  // ---------- AlphaZero-Lite 2-Stage S-Curve Lookahead + Self-Learning Instincts ----------
   const planScoresBuf = new Float32Array(6);
+  const BRANCH_ACTS = [0, 3, 4]; // Stage 2: Straight / Sharp-Left / Sharp-Right (S-curve weave!)
+
+  function evalTrajPoint(x, y, c, t, horizon, pers, inst, stateObj) {
+    const decay = 1 - (t / (horizon + 8)) * 0.52;
+    let score = 0;
+
+    // 1. Arena border clearance (scaled by self-learned wallMargin!)
+    const wMarg = 26 * inst.wallMargin;
+    const borderD = Math.min(x - c.r, WORLD_W - c.r - x, y - c.r, WORLD_H - c.r - y);
+    if (borderD <= 2) return { score: -26 * decay * pers.hazardMult * inst.wallMargin, dead: true, ate: false };
+    if (borderD < wMarg) score -= (1 - borderD / wMarg) * 5.0 * decay * pers.hazardMult * inst.wallMargin;
+
+    // 2. Walls clearance
+    for (let wi = 0; wi < state.walls.length; wi++) {
+      const w = state.walls[wi];
+      const nx = clamp(x, w.x, w.x + w.w), ny = clamp(y, w.y, w.y + w.h);
+      const wd = Math.hypot(x - nx, y - ny) - c.r;
+      if (wd <= 2) return { score: -28 * decay * pers.hazardMult * inst.wallMargin, dead: true, ate: false };
+      if (wd < wMarg) score -= (1 - wd / wMarg) * 5.6 * decay * pers.hazardMult * inst.wallMargin;
+    }
+
+    // 3. Hazards, Moving Drones, & Homing Hunters (scaled by self-learned droneCaution!)
+    const dZone = 42 * inst.droneCaution;
+    for (let hi = 0; hi < state.hazards.length; hi++) {
+      const h = state.hazards[hi];
+      let hx = h.x, hy = h.y;
+      if (h.isHunter) {
+        const tx = x - h.x, ty = y - h.y, td = Math.hypot(tx, ty) || 1;
+        const hs = h.hunterSpd || 1.45;
+        hx += (h.vx * 0.35 + (tx / td) * hs * 0.65) * t;
+        hy += (h.vy * 0.35 + (ty / td) * hs * 0.65) * t;
+      } else if (h.moving) {
+        hx += h.vx * t; hy += h.vy * t;
+      }
+      const hd = Math.hypot(x - hx, y - hy) - (c.r + h.r);
+      if (hd <= 9) return { score: -50 * decay * pers.hazardMult * inst.droneCaution, dead: true, ate: false };
+      if (hd < dZone) score -= Math.pow(1 - hd / dZone, 1.55) * 12 * decay * pers.hazardMult * inst.droneCaution;
+    }
+
+    // 4. Boss collision prediction
+    if (state.boss && state.boss.hp > 0) {
+      const bx = state.boss.x + state.boss.vx * t;
+      const by = state.boss.y + state.boss.vy * t;
+      const bd = Math.hypot(x - bx, y - by) - (c.r + state.boss.r);
+      if (bd <= 11) return { score: -52 * decay * pers.hazardMult * inst.droneCaution, dead: true, ate: false };
+      if (bd < 48 * inst.droneCaution) score -= Math.pow(1 - bd / (48 * inst.droneCaution), 1.5) * 13 * decay * pers.hazardMult;
+    }
+
+    // 5. Telegraphed danger zones
+    for (let zi = 0; zi < state.dangerZones.length; zi++) {
+      const z = state.dangerZones[zi];
+      if (z.t + t >= z.dur - 18) {
+        const zd = Math.hypot(x - z.x, y - z.y) - (z.r + c.r);
+        if (zd < 8) return { score: -38 * decay * pers.hazardMult, dead: true, ate: false };
+      }
+    }
+
+    // 6. Food interception & Poison avoidance
+    let ate = false;
+    for (let fi = 0; fi < state.foods.length; fi++) {
+      const f = state.foods[fi];
+      const fd = Math.hypot(x - f.x, y - f.y) - (c.r + f.r);
+      if (f.isPoison) {
+        if (fd <= 9) return { score: -46 * decay * pers.hazardMult * inst.poisonFear, dead: true, ate: false };
+        if (fd < 36 * inst.poisonFear) score -= (1 - fd / (36 * inst.poisonFear)) * 9 * decay * pers.hazardMult * inst.poisonFear;
+      } else if (!stateObj.ateGood && fd <= 6) {
+        score += (f.isSuper ? 28 : 17) * decay * pers.foodMult * inst.foodDrive;
+        ate = true;
+      }
+    }
+    return { score, dead: false, ate };
+  }
+
   function computeLookaheadPlan(c, limit) {
-    // Mastery scales smoothly with training & evolution (Lv.1 baby = 0 -> trained AI = 1.0)
-    const mastery = clamp(Math.max(agent.trainSteps / 500, (state.evoLevel - 1) / 25), 0, 1);
+    const mastery = clamp(Math.max(agent.trainSteps / 450, (state.evoLevel - 1) / 22), 0, 1);
     planScoresBuf.fill(0);
     if (mastery < 0.08) return null;
 
     const pers = getPersonality();
+    const inst = state.instincts;
     const agi = agilityMult();
     const turboBoost = hasMod('turbo') ? 1.32 : 1.0;
     const gravOn = hasMod('gravity');
-    const horizon = Math.round(10 + mastery * 18); // up to 28 ticks (~0.47s) lookahead!
+    const stage1End = 10;
+    const horizon = Math.round(14 + mastery * 18); // up to 32 ticks (~0.53s) 2-stage S-curve!
+
     // Pick best reachable target food (prefer foods NOT blocked by a wall!)
     let targetFood = null, bestFoodScore = Infinity;
     for (let fi = 0; fi < state.foods.length; fi++) {
@@ -1410,116 +1513,210 @@ const Sim = (() => {
           if (rayRectDist(c.x, c.y, dx, dy, w.x, w.y, w.w, w.h, fd) < fd - 8) { blocked = true; break; }
         }
       }
-      const effDist = (blocked ? fd + 260 : fd) * (f.isSuper ? 0.78 : 1.0);
+      const effDist = (blocked ? fd + 260 : fd) * (f.isSuper ? 0.76 : 1.0);
       if (effDist < bestFoodScore) { bestFoodScore = effDist; targetFood = f; }
     }
     const initFoodDist = targetFood ? Math.hypot(targetFood.x - c.x, targetFood.y - c.y) : 300;
+    const stepSim = (st, actStep) => {
+      const targetTurn = TURN_TARGETS[actStep] * agi;
+      st.angVel += (targetTurn - st.angVel) * 0.42;
+      st.ang += st.angVel;
+      const dashBoost = st.dashT > 0 ? (1.65 + (state.skills.dash - 1) * 0.15) : 1.0;
+      if (st.dashT > 0) st.dashT--;
+      const tgtSpd = (actStep === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[actStep]) * (0.95 + (agi - 1) * 0.65) * dashBoost * turboBoost;
+      st.spd += (tgtSpd - st.spd) * 0.28;
+      let vx = Math.cos(st.ang) * st.spd, vy = Math.sin(st.ang) * st.spd;
+      if (gravOn) {
+        const gx = WORLD_W * 0.5 - st.x, gy = WORLD_H * 0.5 - st.y, gd = Math.hypot(gx, gy);
+        if (gd > 26) { vx += (gx / gd) * 0.48; vy += (gy / gd) * 0.48; }
+      }
+      st.x += vx; st.y += vy;
+    };
 
     for (let a = 0; a < limit; a++) {
-      let x = c.x, y = c.y, ang = c.angle, angVel = c.angVel, spd = c.curSpeed;
-      let dashT = (a === 5 && state.skills.dash > 0 && c.dashCd <= 0) ? 14 : c.dashTimer;
-      let score = 0;
-      let dead = false;
-      let ateGood = false;
-
-      for (let t = 1; t <= horizon; t++) {
-        // After 10 ticks of turn, imagine straightening out to project corridor clearance
-        const actStep = t <= 10 ? a : 0;
-        const targetTurn = TURN_TARGETS[actStep] * agi;
-        angVel += (targetTurn - angVel) * 0.42;
-        ang += angVel;
-        const dashBoost = dashT > 0 ? (1.65 + (state.skills.dash - 1) * 0.15) : 1.0;
-        if (dashT > 0) dashT--;
-        const tgtSpd = (actStep === 5 ? SPEED_TARGETS[0] : SPEED_TARGETS[actStep]) * (0.95 + (agi - 1) * 0.65) * dashBoost * turboBoost;
-        spd += (tgtSpd - spd) * 0.28;
-
-        let vx = Math.cos(ang) * spd, vy = Math.sin(ang) * spd;
-        if (gravOn) {
-          const gx = WORLD_W * 0.5 - x, gy = WORLD_H * 0.5 - y, gd = Math.hypot(gx, gy);
-          if (gd > 26) { vx += (gx / gd) * 0.48; vy += (gy / gd) * 0.48; }
-        }
-        x += vx; y += vy;
-
-        if (t % 2 !== 0) continue; // evaluate collision/food every 2 ticks for ultra speed
-        const decay = 1 - (t / (horizon + 6)) * 0.55;
-
-        // 1. Arena border clearance
-        const borderD = Math.min(x - c.r, WORLD_W - c.r - x, y - c.r, WORLD_H - c.r - y);
-        if (borderD <= 2) { score -= 24 * decay * pers.hazardMult; dead = true; break; }
-        else if (borderD < 26) { score -= (1 - borderD / 26) * 4.5 * decay * pers.hazardMult; }
-
-        // 2. Walls clearance
-        for (let wi = 0; wi < state.walls.length; wi++) {
-          const w = state.walls[wi];
-          const nx = clamp(x, w.x, w.x + w.w), ny = clamp(y, w.y, w.y + w.h);
-          const wd = Math.hypot(x - nx, y - ny) - c.r;
-          if (wd <= 2) { score -= 26 * decay * pers.hazardMult; dead = true; break; }
-          else if (wd < 24) { score -= (1 - wd / 24) * 5.0 * decay * pers.hazardMult; }
-        }
-        if (dead) break;
-
-        // 3. Hazards, Moving Drones, & Homing Hunters (predicted future positions!)
-        for (let hi = 0; hi < state.hazards.length; hi++) {
-          const h = state.hazards[hi];
-          let hx = h.x, hy = h.y;
-          if (h.isHunter) {
-            const tx = x - h.x, ty = y - h.y, td = Math.hypot(tx, ty) || 1;
-            const hs = h.hunterSpd || 1.45;
-            hx += (h.vx * 0.4 + (tx / td) * hs * 0.6) * t;
-            hy += (h.vy * 0.4 + (ty / td) * hs * 0.6) * t;
-          } else if (h.moving) {
-            hx += h.vx * t; hy += h.vy * t;
-          }
-          const hd = Math.hypot(x - hx, y - hy) - (c.r + h.r);
-          if (hd <= 8) { score -= 46 * decay * pers.hazardMult; dead = true; break; }
-          else if (hd < 42) { score -= Math.pow(1 - hd / 42, 1.6) * 11 * decay * pers.hazardMult; }
-        }
-        if (dead) break;
-
-        // 4. Boss collision prediction
-        if (state.boss && state.boss.hp > 0) {
-          const bx = state.boss.x + state.boss.vx * t;
-          const by = state.boss.y + state.boss.vy * t;
-          const bd = Math.hypot(x - bx, y - by) - (c.r + state.boss.r);
-          if (bd <= 10) { score -= 48 * decay * pers.hazardMult; dead = true; break; }
-          else if (bd < 46) { score -= Math.pow(1 - bd / 46, 1.5) * 12 * decay * pers.hazardMult; }
-        }
-
-        // 5. Telegraphed danger zones about to detonate
-        for (let zi = 0; zi < state.dangerZones.length; zi++) {
-          const z = state.dangerZones[zi];
-          if (z.t + t >= z.dur - 18) {
-            const zd = Math.hypot(x - z.x, y - z.y) - (z.r + c.r);
-            if (zd < 8) { score -= 36 * decay * pers.hazardMult; dead = true; break; }
-          }
-        }
-        if (dead) break;
-
-        // 6. Food interception & Poison avoidance
-        for (let fi = 0; fi < state.foods.length; fi++) {
-          const f = state.foods[fi];
-          const fd = Math.hypot(x - f.x, y - f.y) - (c.r + f.r);
-          if (f.isPoison) {
-            if (fd <= 8) { score -= 42 * decay * pers.hazardMult; dead = true; break; }
-            else if (fd < 34) { score -= (1 - fd / 34) * 8 * decay * pers.hazardMult; }
-          } else if (!ateGood && fd <= 6) {
-            score += (f.isSuper ? 26 : 16) * decay * pers.foodMult;
-            ateGood = true;
-          }
-        }
-        if (dead) break;
+      const s1 = {
+        x: c.x, y: c.y, ang: c.angle, angVel: c.angVel, spd: c.curSpeed,
+        dashT: (a === 5 && state.skills.dash > 0 && c.dashCd <= 0) ? 14 : c.dashTimer,
+        ateGood: false,
+      };
+      let baseScore = 0, dead1 = false;
+      for (let t = 1; t <= stage1End; t++) {
+        stepSim(s1, a);
+        if (t % 2 !== 0) continue;
+        const ev = evalTrajPoint(s1.x, s1.y, c, t, horizon, pers, inst, s1);
+        baseScore += ev.score;
+        if (ev.ate) s1.ateGood = true;
+        if (ev.dead) { dead1 = true; break; }
       }
 
-      // 7. Reward getting closer to best reachable safe food if trajectory survived cleanly
-      if (!dead && targetFood) {
-        const endDist = Math.hypot(targetFood.x - x, targetFood.y - y);
-        score += (initFoodDist - endDist) * 0.095 * pers.foodMult;
+      let bestTotal = baseScore;
+      if (!dead1 && horizon > stage1End) {
+        // Stage 2: Branch into 3 follow-up maneuvers (S-curve weave!) and take BEST!
+        bestTotal = -Infinity;
+        const branches = state.speed >= 16 ? [0] : BRANCH_ACTS;
+        for (let bi = 0; bi < branches.length; bi++) {
+          const bAct = branches[bi];
+          const s2 = { x: s1.x, y: s1.y, ang: s1.ang, angVel: s1.angVel, spd: s1.spd, dashT: s1.dashT, ateGood: s1.ateGood };
+          let bScore = baseScore, dead2 = false;
+          for (let t = stage1End + 1; t <= horizon; t++) {
+            stepSim(s2, t <= stage1End + 8 ? bAct : 0);
+            if (t % 3 !== 0) continue;
+            const ev = evalTrajPoint(s2.x, s2.y, c, t, horizon, pers, inst, s2);
+            bScore += ev.score;
+            if (ev.ate) s2.ateGood = true;
+            if (ev.dead) { dead2 = true; break; }
+          }
+          if (!dead2 && targetFood) {
+            const endDist = Math.hypot(targetFood.x - s2.x, targetFood.y - s2.y);
+            bScore += (initFoodDist - endDist) * 0.10 * pers.foodMult * inst.foodDrive;
+          }
+          if (bScore > bestTotal) bestTotal = bScore;
+        }
       }
-      // Small smoothness bonus for not jittering unnecessarily
-      if (a === 0) score += 0.35;
-      planScoresBuf[a] = score * mastery;
+      if (a === 0) bestTotal += 0.35;
+      planScoresBuf[a] = bestTotal * mastery;
     }
     return planScoresBuf;
+  }
+
+  // ---------- Autonomous Self-Reflection & Companion Speech Engine ----------
+  function speak(text, mood = 'happy', actions = []) {
+    state.lastSpeech = { text, mood, actions, tick: state.tick };
+    state.lastSpeechTick = state.tick;
+    emit('aiSpeak', state.lastSpeech);
+  }
+
+  function selfReflect(source = 'periodic', failSummary = null) {
+    const inst = state.instincts;
+    inst.reflections++;
+    const notes = [];
+
+    if (failSummary) {
+      if (failSummary.wall >= 3) {
+        inst.wallMargin = clamp(inst.wallMargin + 0.10, 0.8, 2.0);
+        notes.push(`벽 안전거리 +10% (×${inst.wallMargin.toFixed(2)})`);
+      }
+      if ((failSummary.drone || 0) + (failSummary.hunter || 0) + (failSummary.firewall || 0) >= 2) {
+        inst.droneCaution = clamp(inst.droneCaution + 0.10, 0.8, 2.0);
+        notes.push(`위험 회피 본능 +10% (×${inst.droneCaution.toFixed(2)})`);
+      }
+      if (failSummary.poison > 0) {
+        inst.poisonFear = clamp(inst.poisonFear + 0.15, 0.8, 2.2);
+        notes.push(`독 경계심 +15% (×${inst.poisonFear.toFixed(2)})`);
+      }
+      if (failSummary.timeout > 0) {
+        inst.foodDrive = clamp(inst.foodDrive + 0.12, 0.8, 2.0);
+        inst.wallMargin = clamp(inst.wallMargin - 0.04, 0.8, 2.0);
+        notes.push(`먹이 추적력 +12% (×${inst.foodDrive.toFixed(2)})`);
+      }
+      // Focused PER mistake replay right after failure!
+      const limit = allowedActions();
+      for (let k = 0; k < 8; k++) agent.train(true, limit);
+      saveBrain();
+    } else if (state.windowHits > 3) {
+      inst.droneCaution = clamp(inst.droneCaution + 0.04, 0.8, 2.0);
+      notes.push(`자가 복습으로 회피 본능 소폭 강화 (×${inst.droneCaution.toFixed(2)})`);
+    } else if (state.windowEats >= 12 && state.windowHits === 0) {
+      inst.foodDrive = clamp(inst.foodDrive + 0.03, 0.8, 2.0);
+    }
+    return notes;
+  }
+
+  function evaluateCompanionSpeech(trigger = 'idle') {
+    const stage = getStage();
+    const iqInfo = computeIQ();
+    const minGap = trigger === 'idle' ? 540 : 120; // ~9s between idle chatter
+    if (trigger === 'idle' && state.tick - state.lastSpeechTick < minGap) return;
+
+    if (trigger === 'nearmiss' && state.nearMissCombo >= 2) {
+      speak(
+        `주인님! 방금 아슬아슬하게 ${state.nearMissCombo}연속 회피한 거 보셨어요?! 저 잘했죠? 간식 하나만 주세요~ 🍬`,
+        'excited',
+        [
+          { label: '🍬 간식 주기', act: 'snack' },
+          { label: '♥ 칭찬하기', act: 'praise' },
+        ]
+      );
+      return;
+    }
+
+    if (trigger === 'towerFail') {
+      const fl = state.tower.floor;
+      const notes = selfReflect('towerFail', state.tower.failReasons);
+      const noteTxt = notes.length ? ` 방금 혼자 복습해서 [${notes[0]}] 조정했어요!` : ' 방금 실수 장면을 8번 집중 복습했어요!';
+      speak(
+        `으악, ${fl}층에서 막혔어요… 😥${noteTxt} ${fl}층 패턴만 집중 특훈해 보고 싶어요!`,
+        'determined',
+        [
+          { label: `🏋️ ${fl}F 집중 특훈하자!`, act: 'towerDrill', arg: fl },
+          { label: '🗼 바로 다시 도전!', act: 'towerStart' },
+        ]
+      );
+      return;
+    }
+
+    if (trigger === 'evolve') {
+      const info = getEvoInfo(state.evoLevel);
+      speak(
+        `우와! Lv.${state.evoLevel} [${info.name}]로 성장했어요! ✨ 지금 바로 도전의 탑 가서 얼마나 강해졌는지 시험해 보고 싶어요!`,
+        'excited',
+        [{ label: '🗼 도전의 탑 가자!', act: 'towerStart' }]
+      );
+      return;
+    }
+
+    // Idle state-driven requests!
+    const canBuySkill = SKILLS.find(s => {
+      const lv = state.skills[s.id] || 0;
+      return lv < s.max && state.np >= s.costs[lv];
+    });
+
+    if (stage.mode === 'sandbox' && iqInfo.avoidance >= 82 && Math.random() < 0.45) {
+      speak(
+        `주인님, 지금 회피율 ${iqInfo.avoidance}%에 자가 반성 ${state.instincts.reflections}회 완료했어요! 이제 도전의 탑 올라가서 최고 기록(${state.tower.bestFloor}F) 깨보고 싶어요!`,
+        'confident',
+        [
+          { label: '🗼 도전의 탑 출발!', act: 'towerStart' },
+          { label: '🧬 진화 실험실 가자', act: 'evoLab' },
+        ]
+      );
+    } else if (canBuySkill && Math.random() < 0.4) {
+      speak(
+        `NP가 ${state.np.toLocaleString()}이나 모였어요! [${canBuySkill.icon} ${canBuySkill.name}] 스킬 올려주시면 훨씬 날렵하게 움직일 수 있어요!`,
+        'curious',
+        [{ label: '⚡ 스킬 탭 열기', act: 'openSkills' }]
+      );
+    } else if (stage.mode === 'tower' && state.tower.drill) {
+      speak(
+        `${state.tower.floor}층 패턴 몸에 익히는 중이에요! 🧠 (자가 반성 ${state.instincts.reflections}회) 준비되시면 탑에 다시 도전할게요!`,
+        'focused',
+        [{ label: '🗼 지금 탑 재도전!', act: 'towerStart' }]
+      );
+    } else if (stage.mode === 'sandbox') {
+      const ideas = [
+        {
+          text: '자유 훈련장은 이제 슬슬 익숙해졌어요! 장애물을 더 놓아주시거나 무한 서바이벌에서 훈련하고 싶어요 🔥',
+          actions: [{ label: '🔥 무한 서바이벌', act: 'survival' }, { label: '🧬 진화 실험실', act: 'evoLab' }],
+        },
+        {
+          text: `방금 혼자 궤적을 분석해서 코너링 본능(×${state.instincts.wallMargin.toFixed(2)})을 다듬고 있어요. 잘할 때 칭찬해 주시면 더 빨리 배워요! ♥`,
+          actions: [{ label: '♥ 칭찬하기', act: 'praise' }, { label: '🍬 황금 간식', act: 'snack' }],
+        },
+      ];
+      const pick = ideas[Math.floor(Math.random() * ideas.length)];
+      speak(pick.text, 'happy', pick.actions);
+    }
+  }
+
+  function setAutoCoach(on) {
+    state.autoCoach = !!on;
+    state.autoCoachTimer = 0;
+    if (state.autoCoach) {
+      speak('🤖 자율 학습 모드 ON! 이제 막히는 층이 있으면 제가 알아서 특훈하고 복습한 뒤 다시 도전할게요!', 'excited', []);
+    } else {
+      speak('자율 학습을 껐어요. 주인님이 원하시는 모드로 직접 훈련시켜 주세요!', 'happy', []);
+    }
+    emit('stats');
   }
 
   function stepSingleCreature(stage) {
@@ -1562,6 +1759,7 @@ const Sim = (() => {
       state.thought = '⚡ 아슬아슬 회피!';
       state.thoughtColor = '#72efdd';
       state.thoughtTimer = 38;
+      if (state.nearMissCombo >= 2) evaluateCompanionSpeech('nearmiss');
     }
 
     const nf = nearestFoodFor(c);
@@ -1832,9 +2030,23 @@ const Sim = (() => {
       }
     }
 
+    // Autonomous Drill -> Tower auto-rechallenge loop!
+    if (state.autoCoach && stage.mode === 'tower' && state.tower.drill) {
+      state.autoCoachTimer++;
+      if (state.autoCoachTimer >= 600) {
+        state.autoCoachTimer = 0;
+        selfReflect('autoDrill');
+        startTowerRun(1, false);
+        speak(`🤖 [자율 학습] 특훈 완료! (자가 반성 ${state.instincts.reflections}회) 이제 1층부터 다시 돌파해 볼게요! 🗼`, 'confident', []);
+        return;
+      }
+    }
+
     if (state.windowTicks >= 180) {
       state.history.push({ reward: +(state.windowReward / 3).toFixed(2), eats: state.windowEats, hits: state.windowHits });
       if (state.history.length > 50) state.history.shift();
+      if (state.history.length % 4 === 0 && !isPureTower()) selfReflect('periodic');
+      evaluateCompanionSpeech('idle');
       state.windowReward = 0; state.windowEats = 0; state.windowHits = 0; state.windowTicks = 0;
       emit('history');
     }
@@ -1999,8 +2211,9 @@ const Sim = (() => {
   // ---------- Bulletproof Cross-Version Save / Load / Backup ----------
   function exportData() {
     return {
-      v: 9, brain: agent.serialize(),
+      v: 11, brain: agent.serialize(),
       petName: state.petName, personality: state.personality,
+      instincts: state.instincts,
       achievements: state.achievements, missions: state.missions,
       np: state.np, skills: state.skills,
       totalEats: state.totalEats, totalHits: state.totalHits,
@@ -2017,6 +2230,7 @@ const Sim = (() => {
     const weightsLoaded = !!(data.brain && agent.deserialize(data.brain));
     state.petName = data.petName || 'NEURO-01';
     state.personality = data.personality || 'balanced';
+    state.instincts = Object.assign({ wallMargin: 1.0, droneCaution: 1.0, foodDrive: 1.0, poisonFear: 1.0, reflections: 0 }, data.instincts || {});
     state.achievements = data.achievements || {};
     state.missions = Array.isArray(data.missions) ? data.missions : [];
     ensureMissions();
@@ -2050,7 +2264,8 @@ const Sim = (() => {
   }
   function resetBrain() {
     agent.reset(); state.np = 0; state.skills = { agility: 0, vision: 0, dash: 0, magnet: 0, metabolism: 0 };
-    state.personality = 'balanced'; state.achievements = {}; state.missions = []; ensureMissions();
+    state.personality = 'balanced'; state.instincts = { wallMargin: 1.0, droneCaution: 1.0, foodDrive: 1.0, poisonFear: 1.0, reflections: 0 };
+    state.achievements = {}; state.missions = []; ensureMissions();
     state.totalEats = 0; state.totalHits = 0; state.totalPraises = 0; state.totalScolds = 0;
     state.evoLevel = 1; state.evoTier = 0; state.rogue.bestFloor = 0; state.tower.bestFloor = 0;
     state.surv.bestTime = 0; state.surv.bestWave = 1; state.surv.bestScore = 0;
@@ -2072,6 +2287,7 @@ const Sim = (() => {
     getPersonality, setPersonality, setPetName, computeIQ,
     pickRelic, startRoguelikeRun,
     startTowerRun, getTowerTier, isPureTower, STAGE_MODIFIERS,
+    setAutoCoach, speak, selfReflect,
     adoptChampionBrain, nextEvoGeneration,
     exportCourseCode, importCourseCode,
     saveBrain, loadBrain, resetBrain, exportData, importData,

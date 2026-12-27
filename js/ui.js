@@ -309,7 +309,7 @@
     const blob = new Blob([JSON.stringify(Sim.exportData())], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `neuro-pet-v10-lv${Sim.state.evoLevel}.json`;
+    a.href = url; a.download = `neuro-pet-v11-lv${Sim.state.evoLevel}.json`;
     a.click(); URL.revokeObjectURL(url);
     toast(`💾 Lv.${Sim.state.evoLevel} 뇌 & 성장 기록을 백업했어요!`);
   };
@@ -710,6 +710,53 @@
     Sim.startTowerRun(1, false);
     toast('🗼 특훈 완료! 1층부터 순수 실력 재도전!');
   };
+
+  // ---------- v11: Living AI Companion Speech Bar & Auto-Coach ----------
+  const MOOD_ICONS = { happy: '😊', excited: '🤩', confident: '😎', determined: '😤', curious: '🧐', focused: '🧠' };
+  function runCompanionAction(act, arg) {
+    Sound.click();
+    $('towerModal').classList.add('hidden');
+    if (act === 'towerStart') Sim.startTowerRun(1, false);
+    else if (act === 'towerDrill') Sim.startTowerRun(arg || 1, true);
+    else if (act === 'evoLab') Sim.loadStage('evo_lab');
+    else if (act === 'survival') Sim.loadStage('survival');
+    else if (act === 'praise') Sim.praise();
+    else if (act === 'snack') Sim.dropGoldenSnack();
+    else if (act === 'openSkills') document.querySelector('.side-tab[data-tab="skills"]')?.click();
+  }
+
+  function updateCompanionMeta() {
+    const inst = Sim.state.instincts;
+    $('aiChatName').textContent = `${Sim.state.petName} (Lv.${Sim.state.evoLevel})`;
+    $('aiChatInstinct').textContent = `자가 반성 ${inst.reflections}회 · 벽×${inst.wallMargin.toFixed(2)} · 회피×${inst.droneCaution.toFixed(2)} · 먹이×${inst.foodDrive.toFixed(2)}`;
+    const btn = $('btnAutoCoach');
+    btn.classList.toggle('on', Sim.state.autoCoach);
+    btn.textContent = Sim.state.autoCoach ? '🤖 자율 학습 ON' : '🤖 자율 학습 OFF';
+  }
+
+  Sim.on('aiSpeak', ({ text, mood, actions }) => {
+    $('aiChatAvatar').textContent = MOOD_ICONS[mood] || '🧠';
+    $('aiChatMsg').textContent = text;
+    updateCompanionMeta();
+    const wrap = $('aiChatActions');
+    wrap.innerHTML = '';
+    for (const a of (actions || [])) {
+      const b = document.createElement('button');
+      b.className = 'btn sm primary';
+      b.textContent = a.label;
+      b.onclick = () => runCompanionAction(a.act, a.arg);
+      wrap.appendChild(b);
+    }
+  });
+
+  $('aiChatInitBtn').onclick = () => runCompanionAction('towerStart');
+  $('btnAutoCoach').onclick = () => {
+    Sound.click();
+    Sim.setAutoCoach(!Sim.state.autoCoach);
+    updateCompanionMeta();
+  };
+  Sim.on('stats', updateCompanionMeta);
+  updateCompanionMeta();
 
   let lastRelicSig = null;
   Sim.on('raising', () => { if (!$('tabRaising').classList.contains('hidden')) renderRaising(); });
